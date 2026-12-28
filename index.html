@@ -587,11 +587,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .photo-card:hover .fv-select-check,.fv-select-check:focus-visible,.fv-selecting .fv-select-check,.photo-selected .fv-select-check{opacity:1}
 .fv-selecting .photo-more,.fv-selecting .fav-button{visibility:hidden}
 .photo-selected .fv-select-check{background:#3779e7;border-color:#c5e0ff}
-.photo-selected:after{display:none}
+.photo-selected:after{display:grid}
 #select-mode{white-space:nowrap;padding:8px 12px}
 #selection-bar button:disabled{opacity:.45;cursor:default}
 #viewer .viewer-head,#viewer .viewer-tools,#viewer .viewer-arrow{opacity:1!important;pointer-events:auto}
 @media(hover:none){.fv-select-check{opacity:.8}}
+</style>
+<script src="./heic/preview.js"></script>
+<style>
+#viewer .fv-slide-ghost{z-index:1;pointer-events:none!important}
+#fv-preview-status{font-size:12px;color:var(--muted,#a8bad3);margin:8px 0}
 </style>
 </head>
 <body>
@@ -633,6 +638,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  <strong id="selection-count">0 selected</strong>
  <button id="selection-all" type="button">Select all</button><button id="selection-download">Download</button><button id="selection-share">Share</button><button id="selection-delete">Delete</button><button id="selection-clear">Cancel</button>
 </div>
+      <div id="fv-preview-status" role="status" hidden></div>
       <div class="sync-banner" id="sync-banner" role="status" hidden><span id="sync-message"></span><button class="secondary" id="sync-retry" hidden>Retry sync</button></div>
       <div class="gallery" id="gallery"></div>
       <div class="empty" id="empty"><div class="empty-icon"><span data-icon="images"></span></div><h3 id="empty-title">Your library is locked</h3><p id="empty-text">Unlock your vault to see your saved photos here.</p><button class="secondary" id="empty-action">Unlock vault <span data-icon="arrow"></span></button></div>
@@ -905,6 +911,9 @@ $("unlock-form").addEventListener("submit",async e=>{
   }catch{warning=" Token could not be saved in this browser."}
   state.key=key;state.photos=[];
   if(!await window.frameVaultTabSession.afterUnlock(key,state.token))warning+=" This browser could not keep the vault unlocked.";
+  const cached=await fvPreviews.restore(key);
+  if(state.key!==key){cached.forEach(fvPreviews.release);return}
+  state.photos=cached;
   $("unlock-dialog").close();render();toast("Vault unlocked."+warning);
   window.frameVaultTabSession.startSync(key);
  }catch(err){state.token="";$("unlock-token-wrap").hidden=false;$("unlock-token-help").hidden=false;$("unlock-error").textContent=err.message}
@@ -935,11 +944,7 @@ function fvBadge(p,kind=fvKind(p)){
  ext.textContent=(p.name||"FILE").includes(".")?(p.name.split(".").pop().slice(0,8).toUpperCase()||"FILE"):"FILE";
  el.append(ext);return el;
 }
-function fvTile(p,cover=false){
- if(fvKind(p)!=="image")return fvBadge(p);
- const img=document.createElement("img");img.src=p.url;img.alt=cover?"":p.name;img.loading="lazy";
- img.addEventListener("error",()=>img.replaceWith(fvBadge(p,"file")),{once:true});return img;
-}
+function fvTile(p,cover=false){return fvPreviews.tile(p,cover)}
 function fvShowFile(p){
  const viewer=$("viewer"),stage=viewer.querySelector(".viewer-image"),img=$("viewer-img");
  if(viewer.dataset.filePath===p.path)return;
@@ -958,13 +963,18 @@ function fvShowFile(p){
  function generic(labelKind){
   viewer.classList.add("fv-other");img.removeAttribute("src");panel.replaceChildren();
   const badge=fvBadge(p,labelKind),name=document.createElement("strong"),size=document.createElement("small"),button=document.createElement("button");
-  name.textContent=p.name;size.textContent=p.blob.size.toLocaleString()+" bytes";
+  name.textContent=p.name;size.textContent=(p.blob?.size??p.size??0).toLocaleString()+" bytes";
   button.type="button";button.textContent="Download";button.onclick=()=>$("download").click();
   panel.append(badge,name,size,button);
  }
  if(kind==="image"){
   viewer.classList.remove("fv-other");img.alt=p.name;
-  img.onerror=()=>{if(viewer.dataset.filePath===p.path)generic("file")};img.src=p.url;
+  img.onerror=()=>{if(viewer.dataset.filePath===p.path)generic("file")};
+  if(fvPreviews.isHeic(p)){
+   const src=p.displayUrl||p.thumbUrl;if(src)img.src=src;else img.removeAttribute("src");
+   fvPreviews.display(p).then(u=>{if(viewer.dataset.filePath===p.path)img.src=u})
+    .catch(err=>{if(viewer.dataset.filePath===p.path){toast(err.message);generic("file")}});
+  }else img.src=p.previewOnly?(p.thumbUrl||p.url):p.url;
  }else if(kind==="video"||kind==="audio"){
   viewer.classList.add("fv-other");img.removeAttribute("src");
   const media=document.createElement(kind);media.controls=true;media.preload="metadata";
@@ -1000,11 +1010,11 @@ async function loadPhotos(key){
    }
   }));
   return result;
- }catch(err){result.forEach(p=>URL.revokeObjectURL(p.url));throw err}
+ }catch(err){result.forEach(p=>fvPreviews.release(p));throw err}
 }
 function lockVault(notify=true){
  if(uploading){toast("Wait for the current upload to finish.");return}
- state.key=null;state.photos.forEach(p=>URL.revokeObjectURL(p.url));state.photos=[];state.selected=null;state.token="";
+ state.key=null;state.photos.forEach(p=>fvPreviews.release(p));state.photos=[];state.selected=null;state.token="";
  if($("viewer").open)$("viewer").close();render();if(notify)toast("Vault locked.");
 }
 function visible(){
@@ -1087,7 +1097,7 @@ async function uploadFiles(files){
    try{
     const bytes=await seal(state.key,packed);
     const response=await put(path,bytes,"Add encrypted file");const data=await response.json();
-    const p=unpack(packed);state.photos.push({...p,path,sha:data.content.sha});count++;
+    const p=unpack(packed),item={...p,path,sha:data.content.sha};state.photos.push(item);fvPreviews.remember(state.key,item);count++;
    }finally{packed.fill(0)}
    render();
   }
@@ -1116,13 +1126,17 @@ $("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
 $("viewer").addEventListener("close",()=>{state.selected=null;$("viewer-img").removeAttribute("src")});
 document.addEventListener("keydown",e=>{if($("viewer").open){if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)}});
 $("viewer-fav").onclick=()=>toggleFavorite(state.selected);
-$("download").onclick=()=>{const p=state.photos.find(p=>p.path===state.selected);if(!p)return;const a=document.createElement("a");a.href=p.url;a.download=p.name;a.click()};
+$("download").onclick=async()=>{
+ const p=state.photos.find(p=>p.path===state.selected);if(!p)return;
+ try{await fvPreviews.ensure(p);const a=document.createElement("a");a.href=p.url;a.download=p.name;a.click()}
+ catch(err){toast(err.message)}
+};
 $("delete").onclick=()=>requireWrite(()=>{$("delete-error").textContent="";showDialog("delete-dialog")});
 $("delete-form").onsubmit=async e=>{
  e.preventDefault();const p=state.photos.find(p=>p.path===state.selected);if(!p)return;
  try{
   await request(endpoint("/contents/"+p.path),{method:"DELETE",body:JSON.stringify({message:"Delete encrypted photo",sha:p.sha,branch:state.config.branch})});
-  URL.revokeObjectURL(p.url);state.photos=state.photos.filter(x=>x!==p);state.favorites.delete(p.path);
+  fvPreviews.drop(p.path);fvPreviews.release(p);state.photos=state.photos.filter(x=>x!==p);state.favorites.delete(p.path);
   localStorage.setItem(favoriteKey(),JSON.stringify([...state.favorites]));
   $("delete-dialog").close();$("viewer").close();render();toast("Photo deleted from the current branch.");
  }catch(err){$("delete-error").textContent=err.message}
@@ -1236,10 +1250,11 @@ render();
       uploading=true;
       try{
         activeUploadAlbum=name;
+        await fvPreviews.ensure(p);
         const file=new File([p.blob],p.name,{type:p.type,lastModified:Date.parse(p.date)});
         const bytes=await seal(state.key,await pack(file));
         const r=await request(endpoint("/contents/"+p.path),{method:"PUT",body:JSON.stringify({message:"Organize encrypted photo",branch:state.config.branch,sha:p.sha,content:b64(bytes)})});
-        const data=await r.json();p.album=name;p.sha=data.content.sha;$("viewer").close();render();toast("Album updated.");
+        const data=await r.json();p.album=name;p.sha=data.content.sha;fvPreviews.remember(state.key,p);$("viewer").close();render();toast("Album updated.");
       }catch(err){toast(err.message)}finally{activeUploadAlbum="";uploading=false}
     });
   });
@@ -1366,10 +1381,10 @@ render();
   function showInfo(){
     const p=state.photos.find(x=>x.path===state.selected);if(!p)return;
     const fields=$("fv-fields");fields.replaceChildren();
-    const size=p.blob.size;
+    const size=p.blob?.size??p.size??0;
     const rows=[["Filename",p.name],["Date",new Date(p.date).toLocaleString()],
-      ["Type",p.type||p.blob.type||"Unknown"],["Size",size<1024?size+" B":size<1048576?(size/1024).toFixed(1)+" KB":(size/1048576).toFixed(2)+" MB"],
-      ["Dimensions",img.naturalWidth&&img.naturalHeight?img.naturalWidth+" × "+img.naturalHeight:"Unavailable"],
+      ["Type",p.type||p.blob?.type||"Unknown"],["Size",size<1024?size+" B":size<1048576?(size/1024).toFixed(1)+" KB":(size/1048576).toFixed(2)+" MB"],
+      ["Dimensions",p.width&&p.height?p.width+" × "+p.height:!p.previewOnly&&img.naturalWidth&&img.naturalHeight?img.naturalWidth+" × "+img.naturalHeight:"Unavailable"],
       ["Album",p.album||"Camera roll"]];
     for(const [label,value] of rows){
       const dt=document.createElement("dt"),dd=document.createElement("dd");
@@ -1430,7 +1445,9 @@ render();
   busy=true;uploading=true;$("password-save").disabled=true;$("password-cancel").disabled=true;
   let attempted=false,commitSha="",baseSha="",newKey,updates=new Map(),published=false,uncertain=false,warning="";
   try{
-   progress("Checking the current vault…");
+   progress("Loading original files for password change...");
+   await fvPreviews.ensureAll(state.photos);
+   progress("Checking the current vault...");
    const ref=await json(readRef());baseSha=ref.object.sha;
    const commit=await json("/git/commits/"+baseSha);
    const tree=await json("/git/trees/"+commit.tree.sha+"?recursive=1");
@@ -1485,6 +1502,7 @@ render();
   }
   if(published){
    state.key=newKey;await window.frameVaultTabSession.rekey(newKey,state.token);for(const p of state.photos)p.sha=updates.get(p.path)||p.sha;
+   fvPreviews.rebuild(newKey,state.photos);
    if(savedTokenRecord()){
     try{await rememberToken(newPass,state.token)}catch{try{forgetSavedToken()}catch{}warning=" Saved token removed; enter it again next time."}
    }
@@ -1495,7 +1513,7 @@ render();
 </script>
 <script>
 (function(){
- let menuPath=null,selected=new Set(),selecting=false,selectionSection="",press=null,suppressUntil=0,pendingDelete=[],deleting=false;
+ let menuPath=null,selected=new Set(),selecting=false,selectionSection="",lastSelected=null,press=null,suppressUntil=0,pendingDelete=[],deleting=false;
  const byPath=path=>state.photos.find(p=>p.path===path);
  const cardOf=target=>target instanceof Element?target.closest(".photo-card[data-path]"):null;
  const safeName=name=>(name||"photo").replace(/[\\/:"*?<>|\x00-\x1f]/g,"_");
@@ -1516,16 +1534,13 @@ render();
    const more=document.createElement("button");more.type="button";more.className="photo-more";
    more.textContent="•••";more.title="Photo actions";more.setAttribute("aria-label","Photo actions");
    more.onclick=e=>{e.stopPropagation();openMenu(path)};card.append(more);
-   const check=document.createElement("button");check.type="button";check.className="fv-select-check";
-   check.textContent=selected.has(path)?String.fromCharCode(10003):"";check.setAttribute("aria-label","Select "+byPath(path).name);
-   check.setAttribute("aria-pressed",String(selected.has(path)));
-   check.onclick=e=>{e.stopPropagation();toggle(path)};card.append(check);
+
   });
   $("selection-bar").hidden=!selecting&&!selected.size;
   for(const id of ["selection-download","selection-share","selection-delete"])$(id).disabled=!selected.size;
   $("selection-count").textContent=selected.size+" selected";
  };
- function toggle(path){if(!byPath(path))return;selecting=true;if(selected.has(path))selected.delete(path);else selected.add(path);render()}
+ function toggle(path){if(!byPath(path))return;selecting=true;lastSelected=path;if(selected.has(path))selected.delete(path);else selected.add(path);render()}
  function clearSelection(){selected.clear();selecting=false;render()}
  $("select-mode").onclick=()=>{if(selecting||selected.size)clearSelection();else{selecting=true;render()}};
  $("selection-all").onclick=()=>{
@@ -1566,6 +1581,7 @@ render();
  async function download(paths){
   const photos=photosFor(paths);if(!photos.length)return;
   try{
+   await fvPreviews.ensureAll(photos);
    if(photos.length===1){saveBlob(photos[0].blob,photos[0].name);return}
    toast("Preparing ZIP…");saveBlob(await zipPhotos(photos),"FrameVault-photos.zip");
   }catch(err){toast(err.message)}
@@ -1573,6 +1589,7 @@ render();
  async function share(paths){
   const photos=photosFor(paths);if(!photos.length)return;
   try{
+   await fvPreviews.ensureAll(photos);
    const files=photos.map(p=>new File([p.blob],safeName(p.name),{type:p.type||p.blob.type}));
    if(!navigator.share||!navigator.canShare||!navigator.canShare({files})){toast("File sharing is unavailable in this browser. Use Download instead.");return}
    await navigator.share({files});
@@ -1593,7 +1610,7 @@ render();
    for(const path of [...pendingDelete]){
     const p=byPath(path);if(!p){pendingDelete=pendingDelete.filter(x=>x!==path);continue}
     await request(endpoint("/contents/"+p.path),{method:"DELETE",body:JSON.stringify({message:"Delete encrypted photo",sha:p.sha,branch:state.config.branch})});
-    URL.revokeObjectURL(p.url);state.photos=state.photos.filter(x=>x.path!==path);state.favorites.delete(path);selected.delete(path);
+    fvPreviews.drop(p.path);fvPreviews.release(p);state.photos=state.photos.filter(x=>x.path!==path);state.favorites.delete(path);selected.delete(path);
     pendingDelete=pendingDelete.filter(x=>x!==path);count++;
    }
    localStorage.setItem(favoriteKey(),JSON.stringify([...state.favorites]));
@@ -1625,12 +1642,20 @@ render();
  },true);
  document.addEventListener("pointermove",e=>{if(press&&press.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>12)cancelPress()},true);
  document.addEventListener("pointerup",cancelPress,true);document.addEventListener("pointercancel",cancelPress,true);
- document.addEventListener("contextmenu",e=>{const card=cardOf(e.target);if(!card)return;e.preventDefault();cancelPress();if(Date.now()<suppressUntil)return;suppressUntil=Date.now()+1000;toggle(card.dataset.path)},true);
+ document.addEventListener("contextmenu",e=>{const card=cardOf(e.target);if(!card)return;e.preventDefault();cancelPress();if(Date.now()<suppressUntil)return;suppressUntil=Date.now()+1000;openMenu(card.dataset.path)},true);
  document.addEventListener("click",e=>{
   const card=cardOf(e.target);if(!card)return;
   if(e.target.closest(".photo-more,.fv-select-check"))return;
   if(Date.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();return}
-  if(selecting||selected.size){e.preventDefault();e.stopImmediatePropagation();toggle(card.dataset.path)}
+  if(e.target.closest(".fav-button"))return;
+  if(e.shiftKey&&lastSelected){
+   e.preventDefault();e.stopImmediatePropagation();
+   const list=visible().map(p=>p.path),a=list.indexOf(lastSelected),b=list.indexOf(card.dataset.path);
+   if(a>=0&&b>=0){selecting=true;for(const path of list.slice(Math.min(a,b),Math.max(a,b)+1))selected.add(path);render()}
+   else toggle(card.dataset.path);
+  }else if(e.ctrlKey||e.metaKey||selecting||selected.size){
+   e.preventDefault();e.stopImmediatePropagation();toggle(card.dataset.path)
+  }
  },true);
  render();
 })();
@@ -1666,6 +1691,8 @@ render();
     if(!Array.isArray(entries)||!entries.every(valid))throw err;
     offline=true;
    }
+   if(!offline)fvPreviews.prune(entries);
+   const known=new Map(state.photos.map(p=>[p.path,p]));
    const cache=await openCache(),photos=[];
    let cursor=0,done=0;const failures=[];
    async function fetchPhoto(entry){
@@ -1682,8 +1709,11 @@ render();
     while(cursor<entries.length){
      const entry=entries[cursor++];
      try{
+      const existing=known.get(entry.path);
+      if(existing&&existing.sha===entry.sha){photos.push(existing);continue}
       const p=await fetchPhoto(entry),item={...p,path:entry.path,sha:entry.sha};
       photos.push(item);if(onPhoto)await onPhoto(item);
+      fvPreviews.remember(state.key,item);
      }catch(err){failures.push({path:entry.path,message:err.message||"Could not load file"})}
      finally{done++;if(progress)progress(done,entries.length)}
     }
@@ -1877,7 +1907,7 @@ render();
    loadPhotos(key,(done,total)=>{if(epoch===syncEpoch)showSync("Loading files "+done+" / "+total+"...")},
     async item=>{
      const verified=await verification;
-     if(epoch!==syncEpoch||state.key!==key||verified==="changed"){URL.revokeObjectURL(item.url);return}
+     if(epoch!==syncEpoch||state.key!==key||verified==="changed"){fvPreviews.release(item);return}
      if(!state.photos.some(p=>p.path===item.path)){state.photos.push(item);queueRender()}
     }),
    verification
@@ -1885,15 +1915,15 @@ render();
   clearTimeout(renderTimer);
   const loaded=results[0],verified=results[1];
   if(epoch!==syncEpoch||state.key!==key){
-   if(loaded.status==="fulfilled")loaded.value.forEach(p=>URL.revokeObjectURL(p.url));return;
+   if(loaded.status==="fulfilled")loaded.value.forEach(p=>fvPreviews.release(p));return;
   }
   syncing=false;
   if(verified.status==="fulfilled"&&verified.value==="changed"){
-   if(loaded.status==="fulfilled")loaded.value.forEach(p=>URL.revokeObjectURL(p.url));
+   if(loaded.status==="fulfilled")loaded.value.forEach(p=>fvPreviews.release(p));
    lockVault(false);toast("The vault password changed. Unlock with the current password.");return;
   }
   if(loaded.status==="fulfilled"){
-   state.photos.forEach(p=>{if(!loaded.value.includes(p))URL.revokeObjectURL(p.url)});state.photos=loaded.value;
+   state.photos.forEach(p=>{if(!loaded.value.includes(p))fvPreviews.release(p)});state.photos=loaded.value;
    syncFailed=!!loaded.value.offline||!!loaded.value.failures.length||verified.status!=="fulfilled"||verified.value!==true;
    render();
    if($("viewer").open){
@@ -1929,7 +1959,9 @@ render();
    const tab=read(),h=historyData();
    attachTab(config,payload.expires,tab&&tab.config===config&&h.frameVaultTab===tab.tabId?tab.tabId:null);
    state.token=payload.token||"";state.key=key;state.photos=[];
-   render();syncAfterRestore(key);
+   const cached=await fvPreviews.restore(key);
+   if(epoch!==generation||state.key!==key){cached.forEach(fvPreviews.release);return}
+   state.photos=cached;render();syncAfterRestore(key);
   }catch{forgetTab()}
   finally{restoring=false}
  }
@@ -1981,5 +2013,6 @@ render();
 })();
 </script>
 
+<script src="./heic/interaction.js"></script>
 </body></html>
 
