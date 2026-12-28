@@ -64,7 +64,7 @@ dialog .remember-option{display:flex;align-items:center;gap:9px;margin:14px 0 5p
 .photo-menu-options button:hover{background:#dce9dd}
 @media(hover:none){.photo-more{opacity:1;width:26px;height:26px;top:4px;left:4px;font-size:10px}}
 @media(max-width:680px){.photo-menu{position:fixed;top:auto;bottom:0;margin:0;width:100%;max-width:none;border-radius:20px 20px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}.selection-bar{top:4px;gap:5px}.selection-bar button{padding:7px;font-size:12px}}
-</style>
+.sync-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;margin:0 0 16px;border:1px solid #cadbce;border-radius:12px;background:#e7f0e7;color:#35584b;font-size:13px}.sync-banner button{font-size:12px;padding:7px 10px}</style>
 </head>
 <body>
 <aside class="sidebar">
@@ -105,6 +105,7 @@ dialog .remember-option{display:flex;align-items:center;gap:9px;margin:14px 0 5p
  <strong id="selection-count">0 selected</strong>
  <button id="selection-download">Download</button><button id="selection-share">Share</button><button id="selection-delete">Delete</button><button id="selection-clear">Cancel</button>
 </div>
+      <div class="sync-banner" id="sync-banner" role="status" hidden><span id="sync-message"></span><button class="secondary" id="sync-retry" hidden>Retry sync</button></div>
       <div class="gallery" id="gallery"></div>
       <div class="empty" id="empty"><div class="empty-icon"><span data-icon="images"></span></div><h3 id="empty-title">Your library is locked</h3><p id="empty-text">Unlock your vault to see your saved photos here.</p><button class="secondary" id="empty-action">Unlock vault <span data-icon="arrow"></span></button></div>
     </section>
@@ -842,7 +843,68 @@ render();
 <script>
 (function(){
  const storageKey="framevault.tab-session.v2",legacy=["framevault.tab-session.v1"];
- let restoring=false,cancelled=false,activeId="",channel=null;
+ let restoring=false,cancelled=false,activeId="",channel=null,syncing=false,syncFailed=false,syncEpoch=0;
+ (function(){
+ const name="framevault-encrypted-photos-v1",prefix="framevault.photo-index.v1:";
+ const fingerprint=()=>state.config?JSON.stringify([state.config.owner.toLowerCase(),state.config.repo.toLowerCase(),state.config.branch]):"";
+ const indexKey=()=>prefix+fingerprint(),url=sha=>location.origin+"/.framevault-encrypted-cache/"+encodeURIComponent(sha);
+ async function timed(address,opts={}){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
+  try{
+   const response=await request(address,{...opts,signal:controller.signal});
+   const bytes=await response.arrayBuffer();
+   return new Response(bytes,{status:response.status,headers:response.headers});
+  }finally{clearTimeout(timer)}
+ }
+ async function openCache(){try{return typeof caches!=="undefined"?await caches.open(name):null}catch{return null}}
+ async function clear(){
+  try{sessionStorage.removeItem(indexKey())}catch{}
+  try{if(typeof caches!=="undefined")await caches.delete(name)}catch{}
+ }
+ const valid=x=>x&&x.type==="blob"&&/^vault-v1\/[a-f0-9-]+\.bin$/.test(x.path)&&typeof x.sha==="string"&&/^[a-f0-9]{40,64}$/.test(x.sha);
+ loadPhotos=async function(key,progress){
+  let entries,offline=false;
+  try{
+   const tree=await (await timed(endpoint("/git/trees/"+encodeURIComponent(state.config.branch)+"?recursive=1"))).json();
+   if(tree.truncated)throw Error("Repository listing is too large.");
+   entries=tree.tree.filter(valid);
+   try{sessionStorage.setItem(indexKey(),JSON.stringify(entries))}catch{}
+  }catch(err){
+   try{entries=JSON.parse(sessionStorage.getItem(indexKey())||"null")}catch{}
+   if(!Array.isArray(entries)||!entries.every(valid))throw err;
+   offline=true;
+  }
+  const cache=await openCache(),photos=[];
+  let cursor=0,done=0,failure=null;
+  async function fetchPhoto(entry){
+   let bytes=null;
+   if(cache){
+    try{const hit=await cache.match(url(entry.sha));if(hit)bytes=new Uint8Array(await hit.arrayBuffer())}catch{}
+   }
+   if(bytes){
+    try{return unpack(await openBytes(key,bytes))}
+    catch{try{await cache.delete(url(entry.sha))}catch{}}
+   }
+   if(offline)throw Error("Some saved photos are unavailable. Reconnect to GitHub and retry.");
+   bytes=new Uint8Array(await (await timed(endpoint("/contents/"+entry.path,true),{headers:{Accept:"application/vnd.github.raw+json"}})).arrayBuffer());
+   const photo=unpack(await openBytes(key,bytes));
+   if(cache){try{await cache.put(url(entry.sha),new Response(bytes))}catch{}}
+   return photo;
+  }
+  await Promise.all(Array.from({length:Math.min(4,entries.length)},async()=>{
+   while(!failure&&cursor<entries.length){
+    const entry=entries[cursor++];
+    try{
+     const p=await fetchPhoto(entry);photos.push({...p,path:entry.path,sha:entry.sha});done++;
+     if(progress)progress(done,entries.length);
+    }catch(err){failure=err}
+   }
+  }));
+  if(failure){photos.forEach(p=>URL.revokeObjectURL(p.url));throw failure}
+  photos.offline=offline;return photos;
+ };
+ window.frameVaultPhotoCache={timed,clear};
+})();
  const fingerprint=()=>state.config?JSON.stringify([state.config.owner.toLowerCase(),state.config.repo.toLowerCase(),state.config.branch]):"";
  function read(){try{return JSON.parse(sessionStorage.getItem(storageKey)||"null")}catch{return null}}
  function historyData(){return history.state&&typeof history.state==="object"?{...history.state}:{}}
@@ -876,15 +938,20 @@ render();
   try{
    const raw=await crypto.subtle.exportKey("raw",key);
    const id=tabId||crypto.randomUUID(),tokenBytes=token?b64(await seal(key,enc.encode(token))):"";
+   const proof=b64(await seal(key,enc.encode("FrameVault local session v3")));
    const h=historyData();h.frameVaultTab=id;replaceHistory(h);
-   sessionStorage.setItem(storageKey,JSON.stringify({version:2,config:fingerprint(),tabId:id,key:b64(new Uint8Array(raw)),token:tokenBytes}));
+   sessionStorage.setItem(storageKey,JSON.stringify({version:3,config:fingerprint(),tabId:id,key:b64(new Uint8Array(raw)),token:tokenBytes,proof}));
    new Uint8Array(raw).fill(0);activeId=id;connectChannel();return true;
   }catch{clear();return false}
  }
  async function afterUnlock(key,token){return await save(key,token)}
  async function rekey(key,token){const r=read();if(r&&r.config===fingerprint())await save(key,token,r.tabId)}
  const previousLock=lockVault;
- lockVault=function(notify=true){if(uploading)return previousLock(notify);clear();return previousLock(notify)};
+ lockVault=function(notify=true){
+  if(uploading)return previousLock(notify);
+  syncEpoch++;syncing=false;syncFailed=false;clear();window.frameVaultPhotoCache.clear();hideSync();
+  return previousLock(notify);
+ };
  const previousOpen=openViewer,previousStep=step;
  openViewer=function(path,fromHistory=false){
   if(!state.key||!state.photos.some(p=>p.path===path))return;
@@ -926,29 +993,74 @@ render();
  }
  $("session-cancel").onclick=stopRestore;
  $("session-restore").addEventListener("cancel",e=>{e.preventDefault();stopRestore()});
+
+ function hideSync(){$("sync-banner").hidden=true}
+ function showSync(message,retry=false){
+  $("sync-banner").hidden=false;$("sync-message").textContent=message;$("sync-retry").hidden=!retry;
+ }
+ const previousRender=render;
+ render=function(){previousRender();if((syncing||syncFailed)&&!state.photos.length)$("empty").hidden=true};
+ const previousUpload=uploadFiles;
+ uploadFiles=function(files){if(syncing||syncFailed){toast("Sync your photos before uploading.");return}return previousUpload(files)};
+ const previousSettings=openSettings;
+ openSettings=function(fromUnlock=false){if(syncing){toast("Wait for photo sync to finish.");return}return previousSettings(fromUnlock)};
+ document.addEventListener("click",e=>{
+  if((syncing||syncFailed)&&e.target.closest("#change-vault-password")){e.preventDefault();e.stopImmediatePropagation();toast("Sync your photos before changing the password.")}
+ },true);
+ async function verifyRemote(key){
+  let manifest;
+  try{
+   manifest=await (await window.frameVaultPhotoCache.timed(endpoint("/contents/"+vault+"/manifest.json",true),{headers:{Accept:"application/vnd.github.raw+json"}})).json();
+  }catch{return false}
+  if(manifest.version!==1||manifest.iterations!==600000)return "changed";
+  try{return dec.decode(await openBytes(key,un64(manifest.check)))==="FrameVault verification v1"?true:"changed"}
+  catch{return "changed"}
+ }
+ async function syncAfterRestore(key){
+  if(syncing||state.key!==key)return;
+  const epoch=++syncEpoch;syncing=true;syncFailed=false;render();showSync("Vault unlocked. Loading photos…");
+  const results=await Promise.allSettled([
+   loadPhotos(key,(done,total)=>{if(epoch===syncEpoch)showSync("Loading photos "+done+" / "+total+"…")}),
+   verifyRemote(key)
+  ]);
+  const loaded=results[0],verified=results[1];
+  if(epoch!==syncEpoch||state.key!==key){
+   if(loaded.status==="fulfilled")loaded.value.forEach(p=>URL.revokeObjectURL(p.url));return;
+  }
+  syncing=false;
+  if(verified.status==="fulfilled"&&verified.value==="changed"){
+   if(loaded.status==="fulfilled")loaded.value.forEach(p=>URL.revokeObjectURL(p.url));
+   lockVault(false);toast("The vault password changed. Unlock with the current password.");return;
+  }
+  if(loaded.status==="fulfilled"){
+   state.photos.forEach(p=>URL.revokeObjectURL(p.url));state.photos=loaded.value;
+   syncFailed=!!loaded.value.offline||verified.status!=="fulfilled"||verified.value!==true;
+   render();
+   if($("viewer").open){
+    if(state.photos.some(p=>p.path===state.selected))updateViewer();else $("viewer").close();
+   }else restoreViewer();
+   if(syncFailed)showSync("Showing saved photos. GitHub could not be verified. Retry sync.",true);
+   else hideSync();
+  }else{
+   syncFailed=true;render();
+   showSync("Vault is unlocked, but photos could not be synced. Check GitHub access and retry.",true);
+  }
+ }
+ $("sync-retry").onclick=()=>{if(state.key)syncAfterRestore(state.key)};
  async function restore(){
   try{legacy.forEach(k=>sessionStorage.removeItem(k))}catch{}
   const r=read(),h=historyData();
   if(!r)return;
-  if(r.version!==2||!state.config||r.config!==fingerprint()||!r.tabId||h.frameVaultTab!==r.tabId){clear();return}
-  restoring=true;cancelled=false;showDialog("session-restore");
-  const timeout=setTimeout(stopRestore,45000);
+  if(![2,3].includes(r.version)||!state.config||r.config!==fingerprint()||!r.tabId||h.frameVaultTab!==r.tabId){clear();return}
   try{
-   if(await duplicate(r.tabId)){stopRestore();return}
+   if(await duplicate(r.tabId)){clear();return}
    const key=await crypto.subtle.importKey("raw",un64(r.key),{name:"AES-GCM"},true,["encrypt","decrypt"]);
+   if(r.version===3&&dec.decode(await openBytes(key,un64(r.proof)))!=="FrameVault local session v3")throw Error("Invalid session.");
    const token=r.token?dec.decode(await openBytes(key,un64(r.token))):"";
-   if(cancelled)return;
-   state.token=token;
-   const manifest=await (await content(vault+"/manifest.json")).json();
-   if(manifest.version!==1||manifest.iterations!==600000)throw Error("Unsupported vault.");
-   if(dec.decode(await openBytes(key,un64(manifest.check)))!=="FrameVault verification v1")throw Error("Vault changed.");
-   const photos=await loadPhotos(key);
-   if(cancelled){photos.forEach(p=>URL.revokeObjectURL(p.url));return}
-   activeId=r.tabId;connectChannel();state.key=key;state.photos=photos;restoring=false;
-   $("session-restore").close();render();restoreViewer();toast("Vault session restored.");
-  }catch(err){
-   if(!cancelled){state.token="";clear();restoring=false;if($("session-restore").open)$("session-restore").close();toast("Session could not be restored. Unlock again.")}
-  }finally{clearTimeout(timeout)}
+   if(r.version===2)await save(key,token,r.tabId);
+   activeId=r.tabId;connectChannel();state.token=token;state.key=key;state.photos=[];
+   render();syncAfterRestore(key);
+  }catch{state.token="";clear();toast("Saved session was invalid. Unlock once to continue.")}
  }
  document.querySelector(".brand").addEventListener("click",e=>{
   e.preventDefault();state.section="all";$("search").value="";render();
