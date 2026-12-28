@@ -14,6 +14,7 @@
   <div class="side-label">WORKSPACE</div>
   <nav aria-label="Library navigation">
     <button class="nav active" id="nav-all"><span data-icon="grid"></span>All photos</button>
+    <button class="nav" id="nav-albums"><span data-icon="folder"></span>Albums</button>
     <button class="nav" id="nav-fav"><span data-icon="heart"></span>Favorites</button>
   </nav>
   <div class="side-bottom">
@@ -40,49 +41,3 @@
       <div class="library-header"><div><div class="eyebrow">COLLECTION</div><h2 id="library-title">Photo library</h2></div>
         <div class="view-controls"><label class="search"><span data-icon="search"></span><input id="search" placeholder="Search photos" aria-label="Search photos"></label>
         <div class="view-switch"><button id="grid-view" class="selected" aria-label="Grid view" title="Grid view"><span data-icon="grid"></span></button><button id="list-view" aria-label="List view" title="List view"><span data-icon="list"></span></button></div></div>
-      </div>
-      <div class="gallery" id="gallery"></div>
-      <div class="empty" id="empty"><div class="empty-icon"><span data-icon="images"></span></div><h3 id="empty-title">Your library is locked</h3><p id="empty-text">Unlock your vault to see your saved photos here.</p><button class="secondary" id="empty-action">Unlock vault <span data-icon="arrow"></span></button></div>
-    </section>
-    <footer><span>FrameVault</span><span>•</span><span>Private photo workspace</span></footer>
-  </div>
-</main>
-<input type="file" id="files" accept="image/*" multiple hidden>
-<dialog id="connect-dialog"><form id="connect-form">
-  <div class="dialog-head"><div class="dialog-icon"><span data-icon="folder"></span></div><button type="button" class="close" data-close="connect-dialog" aria-label="Close">×</button></div>
-  <h2>Connect a repository</h2><p>Choose the GitHub repository that will hold your encrypted photos.</p>
-  <label>GitHub owner<input id="owner" required placeholder="Your username or organization" autocomplete="off"></label>
-  <label>Repository name<input id="repo" required placeholder="photo-vault" autocomplete="off"></label>
-  <label>GitHub access token<input id="token" type="password" placeholder="Fine-grained token" autocomplete="off"></label>
-  <small>For uploads and private repositories, use a token with Contents read and write access to this repository. The token is kept in memory until you lock or reload.</small>
-  <label>Branch<input id="branch" placeholder="Leave blank for default branch" autocomplete="off"></label>
-  <div class="error" id="connect-error" role="alert"></div>
-  <button class="primary full" type="submit" id="connect-submit">Save connection</button>
-</form></dialog>
-<dialog id="unlock-dialog"><form id="unlock-form">
-  <div class="dialog-head"><div class="dialog-icon"><span data-icon="lock"></span></div><button type="button" class="close" data-close="unlock-dialog" aria-label="Close">×</button></div>
-  <h2>Unlock your vault</h2><p>Enter your vault password to decrypt your photos on this device.</p>
-  <label>Vault password<input id="password" type="password" required autocomplete="current-password" placeholder="Enter password"></label>
-  <label id="unlock-token-wrap">GitHub access token <input id="unlock-token" type="password" autocomplete="off" placeholder="Optional for public reading"></label>
-  <small id="unlock-token-help">Use a token with Contents write access to upload or delete photos.</small>
-  <label id="confirm-wrap" hidden>Confirm password<input id="confirm-password" type="password" autocomplete="new-password" placeholder="Enter password again"></label>
-  <div class="error" id="unlock-error" role="alert"></div>
-  <button class="primary full" id="unlock-submit" type="submit">Unlock vault</button>
-  <button type="button" class="text-button" id="change-repo">Change repository</button>
-</form></dialog>
-<dialog id="viewer"><div class="viewer-head"><div><strong id="viewer-name"></strong><small id="viewer-date"></small></div><button class="close" data-close="viewer" aria-label="Close">×</button></div>
-  <div class="viewer-image"><button class="viewer-arrow" id="prev" aria-label="Previous photo">‹</button><img id="viewer-img" alt=""><button class="viewer-arrow" id="next" aria-label="Next photo">›</button></div>
-  <div class="viewer-actions"><button class="secondary" id="viewer-fav">Favorite</button><button class="secondary" id="download">Download</button><button class="danger" id="delete">Delete</button></div>
-</dialog>
-<dialog id="delete-dialog"><form id="delete-form"><h2>Delete this photo?</h2><p>This removes the current file from your repository. Git history may still retain earlier copies.</p><div class="viewer-actions"><button type="button" class="secondary" data-close="delete-dialog">Cancel</button><button type="submit" class="danger">Delete photo</button></div><div class="error" id="delete-error" role="alert"></div></form></dialog>
-<dialog id="write-dialog"><form id="write-form">
-  <div class="dialog-head"><div class="dialog-icon"><span data-icon="shield"></span></div><button type="button" class="close" data-close="write-dialog" aria-label="Close">×</button></div>
-  <h2>Authorize GitHub changes</h2><p>Enter a token with Contents write access to this repository. It will stay in memory until you lock or reload.</p>
-  <label>GitHub access token<input id="write-token" type="password" required autocomplete="off" placeholder="Fine-grained token"></label>
-  <div class="error" id="write-error" role="alert"></div>
-  <button class="primary full" type="submit">Continue</button>
-</form></dialog>
-<div class="toast" id="toast" role="status"></div>
-<script src="app.js"></script>
-</body></html>
-
