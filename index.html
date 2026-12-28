@@ -16,80 +16,35 @@ main{min-width:0;flex:1}.topbar{height:74px;border-bottom:1px solid var(--line);
 dialog{border:1px solid var(--line);border-radius:22px;background:#fbfcf9;color:var(--ink);padding:26px;width:min(440px,calc(100% - 28px));box-shadow:0 20px 70px #142b3450}dialog::backdrop{background:#182d35a3;backdrop-filter:blur(3px)}.dialog-head,.viewer-head{display:flex;justify-content:space-between;align-items:center}.close{font-size:25px;color:#60746a;width:34px;height:34px;border-radius:50%;line-height:1}.close:hover{background:#e4ece2}dialog h2{font-size:25px;letter-spacing:-.8px;margin:14px 0 6px}dialog p{font-size:14px;line-height:1.5;color:var(--muted);margin:0 0 16px}dialog label{display:block;font-weight:650;font-size:13px;margin:12px 0}dialog input{display:block;width:100%;border:1px solid #d4ded4;border-radius:10px;background:white;padding:11px 12px;color:var(--ink);margin-top:6px}dialog small{display:block;font-size:12px;color:var(--muted);line-height:1.45}.full{width:100%;margin-top:12px}.text-button{width:100%;font-size:13px;color:var(--teal);padding:12px 0 0;text-decoration:underline}.error{color:#a43242;font-size:13px;line-height:1.4;margin-top:8px}.error:empty{display:none}[hidden]{display:none!important}#viewer{width:min(950px,calc(100% - 24px));background:#172c30;color:white;border-color:#345055}#viewer small{color:#b1c4bf}.viewer-image{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:15px 0}.viewer-image img{max-width:calc(100% - 88px);max-height:65vh;object-fit:contain}.viewer-arrow{color:white;font-size:32px;width:32px}.viewer-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}.danger{background:#a63c4a;color:white;padding:9px 14px}.toast{position:fixed;bottom:22px;right:22px;background:#203d3b;color:white;padding:12px 17px;border-radius:12px;font-size:14px;box-shadow:0 5px 22px #0002;z-index:20;display:none;max-width:calc(100% - 44px)}.toast.show{display:block}body.dragging:after{content:"Drop photos to upload";position:fixed;inset:12px;border:3px dashed #68a48b;border-radius:24px;background:#e4f0e7e8;z-index:30;display:grid;place-items:center;font-size:26px;font-weight:700;pointer-events:none}
 @media(min-width:1300px){.hero{min-height:315px}}@media(max-width:900px){.sidebar{width:185px;padding-left:10px;padding-right:10px}.brand{font-size:20px}.hero-copy{max-width:64%}.hero-art{left:30%}}@media(max-width:680px){body{display:block}.sidebar{position:static;width:100%;height:auto;min-height:0;padding:12px 16px;display:flex;flex-direction:row;align-items:center;gap:8px;border-right:0;border-bottom:1px solid var(--line);flex-wrap:wrap}.brand{margin:0 auto 0 0;font-size:19px}.brand img{width:33px;height:33px}.side-label,.side-note{display:none}.sidebar nav{display:flex;gap:3px}.nav{width:auto;padding:8px;gap:5px;font-size:12px}.nav svg{width:16px;height:16px}.side-bottom{margin:0}.side-bottom .nav{font-size:0;gap:0}.topbar{height:48px;padding:0 17px}.content{padding:23px 17px}.page-heading{align-items:flex-start;margin-bottom:18px}.page-heading h1{letter-spacing:-1.5px}.page-heading p{font-size:13px}.page-heading .primary{font-size:0;padding:11px;gap:0}.page-heading .primary svg{width:20px;height:20px}.hero{min-height:240px}.hero-copy{max-width:76%;padding:20px}.hero-art{left:20%;opacity:.8}.hero h2{font-size:29px}.hero p{font-size:12px}.library{margin-top:25px}.library-header{gap:10px}.view-controls{width:100%;justify-content:space-between}.search{flex:1}.search input{width:100%}.empty{min-height:180px}}
 
-/* Photo timeline and album covers */
-.vault-open .hero{display:none}
-.vault-open .page-heading{margin-bottom:24px}
-.vault-open .library{margin-top:0}
-.vault-open .library-header{padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:18px}
-.vault-open .library-header .eyebrow{display:none}
-.vault-open .library h2{font-size:20px;letter-spacing:-.5px}
-.gallery{display:block}
-.date-group{margin:0 0 26px}
-.date-group h3{font-size:16px;font-weight:650;letter-spacing:-.25px;margin:0 0 10px;color:var(--ink)}
-.date-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:5px}
-.date-grid .photo-card{border:0;border-radius:7px;background:#e5eae3;overflow:hidden;isolation:isolate}
-.date-grid .photo-card img{aspect-ratio:1;object-fit:cover;transition:filter .18s ease,transform .25s ease}
-.date-grid .photo-card:hover img{filter:brightness(.94);transform:scale(1.025)}
-.date-grid .photo-info{display:none}
-.date-grid .fav-button{opacity:0;transition:opacity .15s ease;z-index:2}
-.date-grid .photo-card:hover .fav-button,.date-grid .fav-button:focus-visible,.date-grid .fav-button.on{opacity:1}
-.gallery.list .date-grid{display:flex;flex-direction:column;gap:6px}
-.gallery.list .photo-card{background:white;border:1px solid var(--line);border-radius:12px}
-.gallery.list .photo-card .open-photo{display:flex;align-items:center}
-.gallery.list .photo-card img{width:76px;height:62px;aspect-ratio:auto}
-.gallery.list .photo-info{display:block}
-.gallery.list .fav-button{opacity:1}
-.album-breadcrumb{display:flex;align-items:center;gap:12px;margin:0 0 18px;font-size:13px;color:var(--muted)}
-.album-breadcrumb button{font-weight:650;color:var(--teal);background:var(--soft);border-radius:20px;padding:8px 13px}
-.album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:22px 16px}
-.album-card{display:block;text-align:left;padding:0;min-width:0}
-.album-cover{display:block;position:relative;padding-top:13px;isolation:isolate}
-.album-cover:before,.album-cover:after{content:"";position:absolute;top:0;height:34px;border-radius:12px 12px 0 0;z-index:-1}
-.album-cover:before{left:0;right:5%;background:#b5c9b6;transform:rotate(-2deg)}
-.album-cover:after{left:5%;right:0;background:#ceddca;transform:rotate(2deg)}
-.album-cover img{display:block;width:100%;aspect-ratio:1.15;object-fit:cover;border-radius:12px;background:#dce7d9;box-shadow:0 3px 9px #263b281a}
-.album-card:hover .album-cover img{filter:brightness(.94)}
-.album-caption{display:block;padding:9px 2px 0;overflow:hidden}
-.album-caption strong,.album-caption small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.album-caption strong{font-size:15px;font-weight:650}
-.album-caption small{font-size:12px;color:var(--muted);margin-top:3px}
-dialog select{display:block;width:100%;border:1px solid #d4ded4;border-radius:10px;background:white;padding:11px 12px;color:var(--ink);margin-top:6px;font:inherit}
-dialog select:focus-visible{outline:3px solid #6ba69c;outline-offset:3px}
-@media(min-width:1100px){.date-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:6px}}
-@media(max-width:680px){
- .sidebar{display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 16px}
- .brand{grid-column:1;grid-row:1;margin:0}
- .sidebar nav{grid-column:1 / -1;grid-row:2;display:flex;gap:5px;overflow-x:auto}
- .side-bottom{grid-column:2;grid-row:1}
- .sidebar nav .nav{padding:9px 11px;white-space:nowrap}
- .date-grid{grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:3px}
- .date-grid .photo-card{border-radius:4px}
- .date-grid .fav-button{opacity:1;width:25px;height:25px;top:4px;right:4px}
- .date-grid .fav-button svg{width:13px;height:13px}
- .date-group{margin-bottom:20px}
- .album-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 11px}
-}
 
-
-/* Full-screen photo viewer */
-#viewer{position:fixed;inset:0;margin:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;padding:0;border:0;border-radius:0;background:#101b1e;color:#f7faf7;overflow:hidden}
+.vault-open .hero{display:none}.vault-open .library{margin-top:0}
+.date-group{margin:0 0 26px}.date-group h3{font-size:16px;margin:0 0 10px;font-weight:650}
+.date-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:6px}
+.date-grid .photo-card{border:0;border-radius:7px}.date-grid .photo-card img{aspect-ratio:1;object-fit:cover}
+.date-grid .photo-info{display:none}.date-grid .fav-button{opacity:0}.date-grid .photo-card:hover .fav-button,.date-grid .fav-button:focus-visible,.date-grid .fav-button.on{opacity:1}
+.gallery{display:block}.gallery.list .date-grid{display:flex;flex-direction:column}
+.gallery.list .photo-info{display:block}.gallery.list .fav-button{opacity:1}
+.album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:20px}
+.album-tile{text-align:left;padding:0;min-width:0}.album-tile img{width:100%;aspect-ratio:1.15;object-fit:cover;border-radius:14px;display:block;border-top:7px solid #b5c9b6}
+.album-tile strong,.album-tile small{display:block;margin-top:6px}.album-tile small{color:var(--muted)}
+.album-back{background:var(--soft);border-radius:20px;padding:8px 14px;margin-bottom:15px;color:var(--teal);font-weight:650}
+dialog select{display:block;width:100%;border:1px solid #d4ded4;border-radius:10px;background:white;padding:11px;color:var(--ink);margin-top:6px;font:inherit}
+dialog .remember-option{display:flex;align-items:center;gap:9px;margin:14px 0 5px}dialog .remember-option input{display:inline-block;width:17px;height:17px;margin:0;accent-color:#245c58}
+#viewer{position:fixed;inset:0;margin:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;padding:0;border:0;border-radius:0;background:#101b1e;color:#fff;overflow:hidden}
 #viewer[open]{display:flex;flex-direction:column}
-#viewer .viewer-head{flex:none;gap:12px;padding:14px max(18px,env(safe-area-inset-right)) 14px max(18px,env(safe-area-inset-left));background:#17282c}
+#viewer .viewer-head{flex:none;gap:12px;padding:14px 18px;background:#17282c}
 #viewer-name{display:block;max-width:65vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#viewer .viewer-head .close{color:#e0ebe5;background:#ffffff14;flex:none}
+#viewer .viewer-head .close{color:#fff;background:#ffffff14}
 #viewer .viewer-image{position:relative;display:block;flex:1;min-height:0;overflow:hidden;margin:0;touch-action:none;user-select:none}
-#viewer .viewer-image img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;transform-origin:center;pointer-events:none;user-select:none}
-#viewer .viewer-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:42px;height:46px;border-radius:24px;background:#17282cb8;color:white;font-size:32px;line-height:1}
-#viewer #prev{left:10px}#viewer #next{right:10px}
-#viewer .viewer-tools{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;background:#17282c}
-#viewer .viewer-tools button{background:#ffffff16;border-radius:9px;color:white;min-width:36px;height:34px;padding:0 10px;font-weight:650}
-#viewer .viewer-tools button:disabled{opacity:.4;cursor:default}
-#zoom-level{min-width:45px;text-align:center;font-size:13px;color:#d5e4dc}
+#viewer .viewer-image img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;transform-origin:center;pointer-events:none}
+#viewer .viewer-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:38px;height:44px;border-radius:24px;background:#17282cb8;color:white;font-size:30px}
+#viewer #prev{left:8px}#viewer #next{right:8px}
+.viewer-tools{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;background:#17282c}
+.viewer-tools button{background:#ffffff16;border-radius:9px;color:white;min-width:36px;height:34px;padding:0 10px}
+.viewer-tools button:disabled{opacity:.4}#zoom-level{min-width:45px;text-align:center;font-size:13px}
 #viewer .viewer-actions{flex:none;justify-content:center;gap:7px;margin:0;padding:8px 12px max(10px,env(safe-area-inset-bottom));background:#17282c}
 #viewer .viewer-actions button{font-size:13px;padding:8px 12px}
-#viewer .viewer-image.zoomed{cursor:grab}
-#viewer .viewer-image.dragging{cursor:grabbing}
-@media(max-width:600px){#viewer .viewer-arrow{width:32px;height:38px;font-size:26px}#viewer #prev{left:5px}#viewer #next{right:5px}#viewer .viewer-actions button{font-size:12px;padding:7px 9px}}
+@media(max-width:680px){.date-grid{grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:3px}.date-grid .fav-button{opacity:1;width:25px;height:25px;top:4px;right:4px}.album-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar nav{overflow-x:auto}}
 
 </style>
 </head>
@@ -127,7 +82,7 @@ dialog select:focus-visible{outline:3px solid #6ba69c;outline-offset:3px}
         <div class="view-controls"><label class="search"><span data-icon="search"></span><input id="search" placeholder="Search photos" aria-label="Search photos"></label>
         <div class="view-switch"><button id="grid-view" class="selected" aria-label="Grid view" title="Grid view"><span data-icon="grid"></span></button><button id="list-view" aria-label="List view" title="List view"><span data-icon="list"></span></button></div></div>
       </div>
-      <div class="album-breadcrumb" id="album-breadcrumb" hidden><button id="back-albums">‹ All albums</button><span id="album-crumb"></span></div>
+      <button class="album-back" id="album-back" hidden>‹ All albums</button>
       <div class="gallery" id="gallery"></div>
       <div class="empty" id="empty"><div class="empty-icon"><span data-icon="images"></span></div><h3 id="empty-title">Your library is locked</h3><p id="empty-text">Unlock your vault to see your saved photos here.</p><button class="secondary" id="empty-action">Unlock vault <span data-icon="arrow"></span></button></div>
     </section>
@@ -152,6 +107,9 @@ dialog select:focus-visible{outline:3px solid #6ba69c;outline-offset:3px}
   <label>Vault password<input id="password" type="password" required autocomplete="current-password" placeholder="Enter password"></label>
   <label id="unlock-token-wrap">GitHub access token <input id="unlock-token" type="password" autocomplete="off" placeholder="Optional for public reading"></label>
   <small id="unlock-token-help">Use a token with Contents write access to upload or delete photos.</small>
+  <label class="remember-option"><input id="remember-token" type="checkbox"> Remember token on this device</label>
+  <small>Optional. Encrypted with your vault password in this browser. Use only on a trusted device. Short passwords are easier to guess.</small>
+  <button type="button" class="text-button" id="forget-token" hidden>Forget saved token</button>
   <label id="confirm-wrap" hidden>Confirm password<input id="confirm-password" type="password" autocomplete="new-password" placeholder="Enter password again"></label>
   <div class="error" id="unlock-error" role="alert"></div>
   <button class="primary full" id="unlock-submit" type="submit">Unlock vault</button>
@@ -159,13 +117,7 @@ dialog select:focus-visible{outline:3px solid #6ba69c;outline-offset:3px}
 </form></dialog>
 <dialog id="viewer"><div class="viewer-head"><div><strong id="viewer-name"></strong><small id="viewer-date"></small></div><button class="close" data-close="viewer" aria-label="Close">×</button></div>
   <div class="viewer-image"><button class="viewer-arrow" id="prev" aria-label="Previous photo">‹</button><img id="viewer-img" alt=""><button class="viewer-arrow" id="next" aria-label="Next photo">›</button></div>
-<div class="viewer-tools" aria-label="Photo zoom controls">
-  <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
-  <span id="zoom-level" aria-live="polite">100%</span>
-  <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
-  <button id="zoom-fit" type="button">Fit</button>
-  <button id="fullscreen" type="button">Full screen</button>
-</div>
+<div class="viewer-tools"><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-level">100%</span><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit</button><button id="fullscreen">Full screen</button></div>
   <div class="viewer-actions"><button class="secondary" id="viewer-fav">Favorite</button><button class="secondary" id="move-album">Move to album</button><button class="secondary" id="download">Download</button><button class="danger" id="delete">Delete</button></div>
 </dialog>
 <dialog id="delete-dialog"><form id="delete-form"><h2>Delete this photo?</h2><p>This removes the current file from your repository. Git history may still retain earlier copies.</p><div class="viewer-actions"><button type="button" class="secondary" data-close="delete-dialog">Cancel</button><button type="submit" class="danger">Delete photo</button></div><div class="error" id="delete-error" role="alert"></div></form></dialog>
@@ -176,14 +128,7 @@ dialog select:focus-visible{outline:3px solid #6ba69c;outline-offset:3px}
   <div class="error" id="write-error" role="alert"></div>
   <button class="primary full" type="submit">Continue</button>
 </form></dialog>
-<dialog id="album-dialog"><form id="album-form">
-  <div class="dialog-head"><div class="dialog-icon"><span data-icon="folder"></span></div><button type="button" class="close" data-close="album-dialog" aria-label="Close">×</button></div>
-  <h2 id="album-dialog-title">Choose an album</h2><p id="album-dialog-text">Keep your photos organized in a collection.</p>
-  <label>Album<select id="album-select"></select></label>
-  <label id="new-album-wrap" hidden>Album name<input id="new-album-name" maxlength="80" placeholder="e.g. Family trip"></label>
-  <div class="error" id="album-error" role="alert"></div>
-  <button class="primary full" type="submit" id="album-submit">Continue</button>
-</form></dialog>
+<dialog id="album-dialog"><form id="album-form"><h2>Choose an album</h2><p>Choose a collection or create a new one.</p><label>Album<select id="album-select"></select></label><label id="album-new-wrap" hidden>Album name<input id="album-new" maxlength="80" placeholder="Album name"></label><div class="error" id="album-error"></div><div class="viewer-actions"><button type="button" class="secondary" data-close="album-dialog">Cancel</button><button class="primary" type="submit">Continue</button></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
@@ -249,10 +194,28 @@ async function seal(key,bytes){
  const out=new Uint8Array(12+data.length);out.set(iv);out.set(data,12);return out;
 }
 async function openBytes(key,bytes){if(bytes.length<28)throw new Error("Invalid encrypted file.");return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12)},key,bytes.slice(12)))}
+
+function savedTokenKey(){const c=state.config;return c?"framevault.saved-token.v1:"+JSON.stringify([c.owner.toLowerCase(),c.repo.toLowerCase(),c.branch]):null}
+function savedTokenRecord(){try{const k=savedTokenKey();return k?JSON.parse(localStorage.getItem(k)||"null"):null}catch{return null}}
+function forgetSavedToken(){const k=savedTokenKey();if(k)localStorage.removeItem(k)}
+async function readSavedToken(password,record){
+ try{if(record.version!==1||record.iterations!==600000)throw Error();const key=await derive(password,un64(record.salt),record.iterations);return dec.decode(await openBytes(key,un64(record.cipher)))}
+ catch{throw new Error("Saved token could not be unlocked. Check the password or enter a new GitHub token.")}
+}
+async function rememberToken(password,token){
+ const salt=random(16),iterations=600000,key=await derive(password,salt,iterations),cipher=await seal(key,enc.encode(token));
+ localStorage.setItem(savedTokenKey(),JSON.stringify({version:1,iterations,salt:b64(salt),cipher:b64(cipher)}));
+}
+$("forget-token").onclick=()=>{try{forgetSavedToken();$("remember-token").checked=false;$("forget-token").hidden=true;$("unlock-token-help").textContent="Saved token removed."}catch{toast("Could not remove saved token.")}};
+
 function resetUnlock(){
  $("password").value="";$("confirm-password").value="";$("confirm-wrap").hidden=true;
  $("unlock-token").value="";$("unlock-token-wrap").hidden=!!state.token;
+ const saved=!!savedTokenRecord();
+ $("remember-token").checked=saved;$("forget-token").hidden=!saved;
+ $("unlock-token").placeholder=saved?"Leave blank to use saved token":"Optional for public reading";
  $("unlock-token-help").hidden=!!state.token;
+ $("unlock-token-help").textContent=saved?"A saved token will be used after entering your vault password. Enter a new token to replace it.":"Use a token with Contents write access to upload or delete photos.";
  $("unlock-error").textContent="";$("unlock-submit").textContent="Unlock vault";state.setup=null;
 }
 function unlockPrompt(){
@@ -295,8 +258,11 @@ $("unlock-form").addEventListener("submit",async e=>{
  e.preventDefault();const password=$("password").value,btn=$("unlock-submit");
  $("unlock-error").textContent="";btn.disabled=true;
  try{
-  if($("unlock-token").value.trim())state.token=$("unlock-token").value.trim();
   if(!window.isSecureContext||!crypto.subtle)throw new Error("Use HTTPS or localhost to enable encryption.");
+  const enteredToken=$("unlock-token").value.trim(),saved=savedTokenRecord();
+  if(enteredToken)state.token=enteredToken;
+  else if(!state.token&&saved)state.token=await readSavedToken(password,saved);
+  if($("remember-token").checked&&!state.token)throw new Error("Enter a GitHub token to remember it on this device.");
   let manifest;
   try{manifest=await (await content(vault+"/manifest.json")).json()}
   catch(err){if(err.status!==404)throw err;manifest=null}
@@ -320,8 +286,11 @@ $("unlock-form").addEventListener("submit",async e=>{
    if(check!=="FrameVault verification v1")throw new Error("Invalid vault verification.");
   }
   const photos=await loadPhotos(key);
-  state.key=key;state.photos=photos;$("unlock-dialog").close();render();toast("Vault unlocked.");
- }catch(err){$("unlock-error").textContent=err.message}
+  let warning="";
+  try{if($("remember-token").checked&&state.token)await rememberToken(password,state.token);else if(saved)forgetSavedToken()}
+  catch{warning=" Token could not be saved in this browser."}
+  state.key=key;state.photos=photos;$("unlock-dialog").close();render();toast("Vault unlocked."+warning);
+ }catch(err){state.token="";$("unlock-token-wrap").hidden=false;$("unlock-token-help").hidden=false;$("unlock-error").textContent=err.message}
  finally{btn.disabled=false}
 });
 function unpack(bytes){
@@ -331,8 +300,8 @@ function unpack(bytes){
  const blob=new Blob([bytes.slice(4+len)],{type:meta.type});
  return {...meta,url:URL.createObjectURL(blob),blob};
 }
-async function pack(file,album="Camera roll"){
- const meta=enc.encode(JSON.stringify({name:file.name,type:file.type,album,date:new Date(file.lastModified||Date.now()).toISOString()}));
+async function pack(file){
+ const meta=enc.encode(JSON.stringify({name:file.name,type:file.type,date:new Date(file.lastModified||Date.now()).toISOString()}));
  const data=new Uint8Array(await file.arrayBuffer()),out=new Uint8Array(4+meta.length+data.length);
  new DataView(out.buffer).setUint32(0,meta.length);out.set(meta,4);out.set(data,4+meta.length);return out;
 }
@@ -359,96 +328,49 @@ function lockVault(notify=true){
 }
 function visible(){
  const q=$("search").value.toLowerCase().trim();
- return state.photos.filter(p=>(state.section==="fav"?state.favorites.has(p.path):state.section==="album"?albumOf(p)===currentAlbum:true)&&p.name.toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date));
+ return state.photos.filter(p=>(state.section==="all"||state.favorites.has(p.path))&&p.name.toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date));
 }
 function dateLabel(d){return new Date(d).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"})}
 function toggleFavorite(path){
  if(state.favorites.has(path))state.favorites.delete(path);else state.favorites.add(path);
  localStorage.setItem(favoriteKey(),JSON.stringify([...state.favorites]));render();if(state.selected)updateViewer();
 }
-let currentAlbum="";
-function albumOf(p){return p.album||"Camera roll"}
-function albums(){
- const groups=new Map();
- for(const p of [...state.photos].sort((a,b)=>b.date.localeCompare(a.date))){
-  const name=albumOf(p);if(!groups.has(name))groups.set(name,[]);groups.get(name).push(p);
- }
- return groups;
-}
-function dateHeading(date){
- const d=new Date(date),now=new Date(),yesterday=new Date();yesterday.setDate(now.getDate()-1);
- if(d.toDateString()===now.toDateString())return "Today";
- if(d.toDateString()===yesterday.toDateString())return "Yesterday";
- return d.toLocaleDateString(undefined,{weekday:"short",month:"long",day:"numeric",...(d.getFullYear()!==now.getFullYear()?{year:"numeric"}:{})});
-}
-function photoCard(p){
- const card=document.createElement("article");card.className="photo-card";
- const b=document.createElement("button");b.className="open-photo";b.onclick=()=>openViewer(p.path);
- const img=document.createElement("img");img.src=p.url;img.alt=p.name;img.loading="lazy";
- const info=document.createElement("span");info.className="photo-info";
- const name=document.createElement("strong");name.textContent=p.name;
- const date=document.createElement("small");date.textContent=dateLabel(p.date);info.append(name,date);b.append(img,info);
- const f=document.createElement("button");f.className="fav-button"+(state.favorites.has(p.path)?" on":"");f.innerHTML=icon("heart");f.title="Toggle favorite";f.setAttribute("aria-label","Toggle favorite");f.onclick=()=>toggleFavorite(p.path);
- card.append(b,f);return card;
-}
-function albumCard(name,photos){
- const b=document.createElement("button");b.className="album-card";
- const cover=document.createElement("span");cover.className="album-cover";
- const img=document.createElement("img");img.src=photos[0].url;img.alt="";img.loading="lazy";cover.append(img);
- const caption=document.createElement("span");caption.className="album-caption";
- const title=document.createElement("strong");title.textContent=name;
- const count=document.createElement("small");count.textContent=photos.length+" photo"+(photos.length===1?"":"s");
- caption.append(title,count);b.append(cover,caption);
- b.onclick=()=>{currentAlbum=name;state.section="album";$("search").value="";render()};return b;
-}
 function render(){
- const open=!!state.key,fav=state.section==="fav",albumList=state.section==="albums",inAlbum=state.section==="album",albumNav=albumList||inAlbum;
- document.body.classList.toggle("vault-open",open);
+ const open=!!state.key,fav=state.section==="fav";
  $("status").innerHTML="<i></i>"+(open?"Unlocked":"Locked");$("status").classList.toggle("open",open);
  $("top-lock").innerHTML=icon(open?"lock":"unlock");$("top-lock").title=open?"Lock vault":"Unlock vault";$("top-lock").setAttribute("aria-label",$("top-lock").title);
- $("nav-all").classList.toggle("active",!fav&&!albumNav);$("nav-fav").classList.toggle("active",fav);$("nav-albums").classList.toggle("active",albumNav);
- const title=fav?"Favorites":albumList?"Albums":inAlbum?currentAlbum:"Photos";
- $("page-title").textContent=title;$("crumb-current").textContent=title;
- $("page-subtitle").textContent=fav?"Your favorite moments, collected together.":albumList?"Browse your photos by album.":inAlbum?"Photos in this album.":"Your personal photo library, all in one place.";
- $("library-title").textContent=albumList?"Your albums":inAlbum?"Album photos":fav?"Favorite photos":"Photo library";
+ $("nav-all").classList.toggle("active",!fav);$("nav-fav").classList.toggle("active",fav);
+ $("page-title").textContent=fav?"Favorites":"Photos";$("crumb-current").textContent=fav?"Favorites":"Photos";
+ $("page-subtitle").textContent=fav?"Your favorite moments, collected together.":"Your personal photo library, all in one place.";
+ $("library-title").textContent=fav?"Favorite photos":"Photo library";
  $("hero-title").textContent=open?"Your vault is open.":"A home for your memories.";
- $("hero-text").textContent=open?"Add photos to your encrypted collection.":"Unlock your vault to view and add photos, securely stored in your GitHub repository.";
+ $("hero-text").textContent=open?"Add photos to your encrypted collection. Your files are saved to your connected GitHub repository.":"Unlock your vault to view and add photos, securely stored in your GitHub repository.";
  $("hero-action").innerHTML=icon(open?"upload":"unlock")+(open?"Add photos":"Unlock vault");
- $("album-breadcrumb").hidden=!inAlbum;$("album-crumb").textContent=inAlbum?currentAlbum:"";
- $("grid-view").parentElement.hidden=albumList;
+ const list=visible(),gallery=$("gallery");gallery.replaceChildren();gallery.classList.toggle("list",state.view==="list");
  $("grid-view").classList.toggle("selected",state.view==="grid");$("list-view").classList.toggle("selected",state.view==="list");
- const gallery=$("gallery");gallery.replaceChildren();gallery.className="gallery"+(albumList?" album-grid":state.view==="list"?" list":"");
- let count=0;
- if(albumList){
-  const q=$("search").value.trim().toLowerCase();
-  for(const [name,photos] of albums()){if(name.toLowerCase().includes(q)){gallery.append(albumCard(name,photos));count++}}
- }else{
-  const list=visible(),groups=new Map();count=list.length;
-  for(const p of list){const day=new Date(p.date).toDateString();if(!groups.has(day))groups.set(day,[]);groups.get(day).push(p)}
-  for(const photos of groups.values()){
-   const section=document.createElement("section");section.className="date-group";
-   const heading=document.createElement("h3");heading.textContent=dateHeading(photos[0].date);
-   const grid=document.createElement("div");grid.className="date-grid";
-   photos.forEach(p=>grid.append(photoCard(p)));section.append(heading,grid);gallery.append(section);
-  }
+ for(const p of list){
+  const card=document.createElement("article");card.className="photo-card";
+  const b=document.createElement("button");b.className="open-photo";b.onclick=()=>openViewer(p.path);
+  const img=document.createElement("img");img.src=p.url;img.alt=p.name;img.loading="lazy";
+  const info=document.createElement("span");info.className="photo-info";
+  const name=document.createElement("strong");name.textContent=p.name;
+  const date=document.createElement("small");date.textContent=dateLabel(p.date);info.append(name,date);b.append(img,info);
+  const f=document.createElement("button");f.className="fav-button"+(state.favorites.has(p.path)?" on":"");f.innerHTML=icon("heart");f.title="Toggle favorite";f.setAttribute("aria-label","Toggle favorite");f.onclick=()=>toggleFavorite(p.path);
+  card.append(b,f);gallery.append(card);
  }
- $("empty").hidden=count>0;
- const searching=!!$("search").value.trim();
- $("empty-title").textContent=!open?"Your library is locked":searching?"No matches":albumList?"No albums yet":fav?"No favorites yet":"Your library is ready";
- $("empty-text").textContent=!open?"Unlock your vault to see your saved photos here.":searching?"Try a different search.":albumList?"Upload photos and choose a new album to create one.":fav?"Mark a photo with the heart to see it here.":"Upload your first photos, or drag and drop them anywhere.";
- $("empty-action").hidden=open&&(fav||searching);
+ $("empty").hidden=list.length>0;
+ $("empty-title").textContent=!open?"Your library is locked":$("search").value?"No matching photos":fav?"No favorites yet":"Your library is ready";
+ $("empty-text").textContent=!open?"Unlock your vault to see your saved photos here.":$("search").value?"Try a different search.":fav?"Mark a photo with the heart to see it here.":"Upload your first photos, or drag and drop them anywhere.";
+ $("empty-action").hidden=open&&(fav||!!$("search").value);
  $("empty-action").innerHTML=(open?"Upload photos":"Unlock vault")+icon("arrow");
 }
-
 function uploadPrompt(){if(!state.key){unlockPrompt();return}$("files").click()}
 $("hero-action").onclick=uploadPrompt;$("upload-top").onclick=uploadPrompt;$("empty-action").onclick=uploadPrompt;
 $("top-lock").onclick=()=>state.key?lockVault():unlockPrompt();
 $("settings").onclick=()=>openSettings(false);
-$("nav-all").onclick=()=>{state.section="all";currentAlbum="";$("search").value="";render()};
-$("nav-fav").onclick=()=>{state.section="fav";currentAlbum="";$("search").value="";render()};
+$("nav-all").onclick=()=>{state.section="all";$("search").value="";render()};
+$("nav-fav").onclick=()=>{state.section="fav";$("search").value="";render()};
 $("search").oninput=render;
-$("nav-albums").onclick=()=>{state.section="albums";currentAlbum="";$("search").value="";render()};
-$("back-albums").onclick=()=>{$("nav-albums").click()};
 $("grid-view").onclick=()=>{state.view="grid";render()};
 $("list-view").onclick=()=>{state.view="list";render()};
 let uploading=false;
@@ -467,23 +389,22 @@ $("write-form").onsubmit=async e=>{
   const action=writeAction;writeAction=null;$("write-dialog").close();if(action)action();
  }catch(err){state.token="";$("write-error").textContent=err.message}
 };
-async function uploadFiles(files,album){
+async function uploadFiles(files){
  if(!state.key){unlockPrompt();return}
  if(uploading)return;
- if(!state.token){const selected=[...files];requireWrite(()=>uploadFiles(selected,album));return}
+ if(!state.token){const selected=[...files];requireWrite(()=>uploadFiles(selected));return}
  const allowed=new Set(["image/jpeg","image/png","image/webp","image/gif","image/avif","image/bmp"]);
  const valid=[...files].filter(f=>allowed.has(f.type)&&f.size<=20*1024*1024);
  if(valid.length!==files.length)toast("Skipped unsupported images or files larger than 20 MiB.");
  if(!valid.length)return;
- if(!album){chooseAlbum(state.section==="album"?currentAlbum:"Camera roll","upload",chosen=>uploadFiles(valid,chosen),()=>{$("files").value=""});return}
  uploading=true;$("upload-top").disabled=true;let count=0;
  try{
   for(const f of valid){
    toast("Uploading "+(count+1)+" of "+valid.length+"…");
    const path=vault+"/"+crypto.randomUUID()+".bin";
-   const bytes=await seal(state.key,await pack(f,album));
+   const bytes=await seal(state.key,await pack(f));
    const response=await put(path,bytes,"Add encrypted photo");const data=await response.json();
-   const p=unpack(await pack(f,album));state.photos.push({...p,path,sha:data.content.sha});count++;
+   const p=unpack(await pack(f));state.photos.push({...p,path,sha:data.content.sha});count++;
    render();
   }
   toast(count+" photo"+(count===1?"":"s")+" saved to GitHub.");
@@ -520,105 +441,147 @@ $("delete-form").onsubmit=async e=>{
  }catch(err){$("delete-error").textContent=err.message}
 };
 render();
-let albumTask=null,albumCancel=null,albumChoices=[];
-function chooseAlbum(initial,mode,task,cancel){
- albumTask=task;albumCancel=cancel||null;
- albumChoices=[...new Set(["Camera roll",...albums().keys()])];
- if(initial&&!albumChoices.includes(initial))albumChoices.push(initial);
- const select=$("album-select");select.replaceChildren();
- albumChoices.forEach((name,i)=>{const opt=document.createElement("option");opt.value=String(i);opt.textContent=name;select.append(opt)});
- const opt=document.createElement("option");opt.value="new";opt.textContent="+ New album";select.append(opt);
- select.value=String(Math.max(0,albumChoices.indexOf(initial)));
- $("album-dialog-title").textContent=mode==="move"?"Move to album":"Choose an album";
- $("album-dialog-text").textContent=mode==="move"?"Choose where to keep this photo.":"Choose a collection for these photos, or create a new one.";
- $("album-submit").textContent=mode==="move"?"Save album":"Upload photos";
- $("new-album-name").value="";$("new-album-wrap").hidden=true;$("album-error").textContent="";
- showDialog("album-dialog");
-}
-$("album-select").onchange=()=>{$("new-album-wrap").hidden=$("album-select").value!=="new";if(!$("new-album-wrap").hidden)$("new-album-name").focus()};
-$("album-dialog").addEventListener("close",()=>{if(albumCancel)albumCancel();albumTask=null;albumCancel=null});
-$("album-form").onsubmit=e=>{
- e.preventDefault();const val=$("album-select").value;
- const name=val==="new"?$("new-album-name").value.trim():albumChoices[Number(val)];
- if(!name){$("album-error").textContent="Enter an album name.";return}
- const task=albumTask;albumTask=null;albumCancel=null;$("album-dialog").close();if(task)task(name);
-};
-$("move-album").onclick=()=>requireWrite(()=>{
- const p=state.photos.find(x=>x.path===state.selected);if(!p)return;
- chooseAlbum(albumOf(p),"move",async name=>{
-  if(name===albumOf(p))return;
-  uploading=true;
-  try{
-   const file=new File([p.blob],p.name,{type:p.type,lastModified:Date.parse(p.date)});
-   const bytes=await seal(state.key,await pack(file,name));
-   const response=await request(endpoint("/contents/"+p.path),{method:"PUT",body:JSON.stringify({message:"Organize encrypted photo",branch:state.config.branch,sha:p.sha,content:b64(bytes)})});
-   const data=await response.json();p.album=name;p.sha=data.content.sha;if(state.section==="album"&&currentAlbum!==name)$("viewer").close();render();toast("Album updated.");
-  }catch(err){toast(err.message)}finally{uploading=false}
- });
-});
 
-
+</script>
+<script>
 (function(){
- const stage=document.querySelector("#viewer .viewer-image"),img=$("viewer-img");
- let zoom=1,panX=0,panY=0,gesture=null;
- function paint(){
-  const w=stage.clientWidth,h=stage.clientHeight;
-  const ratio=img.naturalWidth&&img.naturalHeight?Math.min(w/img.naturalWidth,h/img.naturalHeight):0;
-  const maxX=Math.max(0,(img.naturalWidth*ratio*zoom-w)/2);
-  const maxY=Math.max(0,(img.naturalHeight*ratio*zoom-h)/2);
-  panX=Math.max(-maxX,Math.min(maxX,panX));panY=Math.max(-maxY,Math.min(maxY,panY));
-  img.style.transform="translate("+panX+"px,"+panY+"px) scale("+zoom+")";
-  stage.classList.toggle("zoomed",zoom>1);
-  $("zoom-level").textContent=Math.round(zoom*100)+"%";
-  $("zoom-out").disabled=zoom<=1;$("zoom-in").disabled=zoom>=5;
- }
- function setZoom(z){zoom=Math.max(1,Math.min(5,z));if(zoom===1){panX=0;panY=0}paint()}
- function reset(){gesture=null;stage.classList.remove("dragging");setZoom(1)}
- const originalUpdate=updateViewer;
- updateViewer=function(){reset();originalUpdate()};
- $("zoom-out").onclick=()=>setZoom(zoom-.5);
- $("zoom-in").onclick=()=>setZoom(zoom+.5);
- $("zoom-fit").onclick=reset;
- img.addEventListener("load",paint);
- $("viewer").addEventListener("close",reset);
- window.addEventListener("resize",paint);
- stage.addEventListener("wheel",e=>{e.preventDefault();setZoom(zoom+(e.deltaY<0?.25:-.25))},{passive:false});
- stage.addEventListener("dblclick",e=>{if(!e.target.closest("button"))setZoom(zoom>1?1:2)});
- stage.addEventListener("pointerdown",e=>{
-  if(e.target.closest("button")||gesture)return;
-  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,px:panX,py:panY};
-  stage.setPointerCapture(e.pointerId);if(zoom>1)stage.classList.add("dragging");
- });
- stage.addEventListener("pointermove",e=>{
-  if(!gesture||gesture.id!==e.pointerId||zoom===1)return;
-  panX=gesture.px+e.clientX-gesture.x;panY=gesture.py+e.clientY-gesture.y;paint();
- });
- function end(e){
-  if(!gesture||gesture.id!==e.pointerId)return;
-  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
-  if(zoom===1&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1);
-  gesture=null;stage.classList.remove("dragging");
- }
- stage.addEventListener("pointerup",end);
- stage.addEventListener("pointercancel",()=>{gesture=null;stage.classList.remove("dragging")});
- document.addEventListener("keydown",e=>{
-  if(!$("viewer").open)return;
-  if(e.key==="+"||e.key==="=")setZoom(zoom+.5);
-  if(e.key==="-")setZoom(zoom-.5);
-  if(e.key==="0")reset();
- });
- $("fullscreen").onclick=async()=>{
-  try{
-   if(document.fullscreenElement){await document.exitFullscreen();return}
-   if(!document.documentElement.requestFullscreen){toast("Full screen is unavailable in this browser.");return}
-   await document.documentElement.requestFullscreen();
-  }catch{toast("Full screen is unavailable in this browser.")}
- };
- document.addEventListener("fullscreenchange",()=>{
-  $("fullscreen").textContent=document.fullscreenElement?"Exit full screen":"Full screen";paint();
- });
+  let albumName="",activeUploadAlbum="",albumTask=null;
+  const originalVisible=visible,originalRender=render,originalPack=pack,originalUpload=uploadFiles,originalUpdate=updateViewer;
+  const albumOf=p=>p.album||"Camera roll";
+  const albumGroups=()=>{
+    const m=new Map();
+    [...state.photos].sort((a,b)=>b.date.localeCompare(a.date)).forEach(p=>{const n=albumOf(p);if(!m.has(n))m.set(n,[]);m.get(n).push(p)});
+    return m;
+  };
+  visible=function(){
+    const q=$("search").value.trim().toLowerCase();
+    return state.photos.filter(p=>(state.section==="fav"?state.favorites.has(p.path):state.section==="album"?albumOf(p)===albumName:true)&&p.name.toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date));
+  };
+  function dayLabel(date){
+    const d=new Date(date),now=new Date(),y=new Date();y.setDate(now.getDate()-1);
+    if(d.toDateString()===now.toDateString())return "Today";
+    if(d.toDateString()===y.toDateString())return "Yesterday";
+    return d.toLocaleDateString(undefined,{weekday:"short",month:"long",day:"numeric",...(d.getFullYear()!==now.getFullYear()?{year:"numeric"}:{})});
+  }
+  render=function(){
+    originalRender();
+    document.body.classList.toggle("vault-open",!!state.key);
+    $("nav-albums").classList.toggle("active",state.section==="albums"||state.section==="album");
+    if(state.section==="albums"||state.section==="album"){
+      $("nav-all").classList.remove("active");$("nav-fav").classList.remove("active");
+      const list=state.section==="albums",title=list?"Albums":albumName;
+      $("page-title").textContent=title;$("crumb-current").textContent=title;
+      $("page-subtitle").textContent=list?"Browse your photo collections.":"Photos in this album.";
+      $("library-title").textContent=list?"Your albums":"Album photos";
+    }
+    $("album-back").hidden=state.section!=="album";
+    const gallery=$("gallery");gallery.replaceChildren();
+    if(state.section==="albums"){
+      gallery.className="gallery album-grid";let count=0;
+      const q=$("search").value.trim().toLowerCase();
+      for(const [name,photos] of albumGroups()){
+        if(!name.toLowerCase().includes(q))continue;
+        const b=document.createElement("button");b.className="album-tile";
+        const img=document.createElement("img");img.src=photos[0].url;img.alt="";
+        const title=document.createElement("strong");title.textContent=name;
+        const sub=document.createElement("small");sub.textContent=photos.length+" photos";
+        b.append(img,title,sub);b.onclick=()=>{albumName=name;state.section="album";$("search").value="";render()};gallery.append(b);count++;
+      }
+      $("empty").hidden=count>0;
+      if(state.key&&count===0){$("empty-title").textContent="No albums yet";$("empty-text").textContent="Upload photos and choose New album to create one."}
+      return;
+    }
+    gallery.className="gallery"+(state.view==="list"?" list":"");
+    const groups=new Map();
+    for(const p of visible()){
+      const day=new Date(p.date).toDateString();
+      if(!groups.has(day))groups.set(day,[]);
+      groups.get(day).push(p);
+    }
+    for(const photos of groups.values()){
+      const group=document.createElement("section");group.className="date-group";
+      const heading=document.createElement("h3");heading.textContent=dayLabel(photos[0].date);
+      const grid=document.createElement("div");grid.className="date-grid";
+      for(const p of photos){
+        const card=document.createElement("article");card.className="photo-card";
+        const b=document.createElement("button");b.className="open-photo";b.onclick=()=>openViewer(p.path);
+        const img=document.createElement("img");img.src=p.url;img.alt=p.name;img.loading="lazy";
+        const info=document.createElement("span");info.className="photo-info";info.textContent=p.name;b.append(img,info);
+        const fav=document.createElement("button");fav.className="fav-button"+(state.favorites.has(p.path)?" on":"");fav.innerHTML=icon("heart");fav.setAttribute("aria-label","Toggle favorite");fav.onclick=()=>toggleFavorite(p.path);
+        card.append(b,fav);grid.append(card);
+      }
+      group.append(heading,grid);gallery.append(group);
+    }
+  };
+  $("nav-albums").onclick=()=>{state.section="albums";$("search").value="";render()};
+  $("album-back").onclick=()=>$("nav-albums").click();
+  pack=async function(file){
+    const bytes=await originalPack(file),n=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(0);
+    const meta=JSON.parse(dec.decode(bytes.slice(4,4+n)));meta.album=activeUploadAlbum||"Camera roll";
+    const m=enc.encode(JSON.stringify(meta)),out=new Uint8Array(4+m.length+bytes.length-4-n);
+    new DataView(out.buffer).setUint32(0,m.length);out.set(m,4);out.set(bytes.slice(4+n),4+m.length);return out;
+  };
+  function chooseAlbum(initial,task){
+    albumTask=task;const select=$("album-select");select.replaceChildren();
+    const choices=[...new Set(["Camera roll",...albumGroups().keys(),initial].filter(Boolean))];
+    choices.forEach((name,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=name;select.append(o)});
+    const o=document.createElement("option");o.value="new";o.textContent="+ New album";select.append(o);
+    select.value=String(Math.max(0,choices.indexOf(initial)));select._choices=choices;
+    $("album-new").value="";$("album-new-wrap").hidden=true;$("album-error").textContent="";showDialog("album-dialog");
+  }
+  $("album-select").onchange=()=>{$("album-new-wrap").hidden=$("album-select").value!=="new"};
+  $("album-form").onsubmit=e=>{
+    e.preventDefault();const s=$("album-select"),name=s.value==="new"?$("album-new").value.trim():s._choices[Number(s.value)];
+    if(!name){$("album-error").textContent="Enter an album name.";return}
+    const task=albumTask;albumTask=null;$("album-dialog").close();if(task)task(name);
+  };
+  uploadFiles=async function(files){
+    if(!state.key||!state.token||uploading)return originalUpload(files);
+    const list=[...files];
+    chooseAlbum(state.section==="album"?albumName:"Camera roll",async name=>{
+      activeUploadAlbum=name;try{await originalUpload(list)}finally{activeUploadAlbum=""}
+    });
+  };
+  $("move-album").onclick=()=>requireWrite(()=>{
+    const p=state.photos.find(x=>x.path===state.selected);if(!p)return;
+    chooseAlbum(albumOf(p),async name=>{
+      if(name===albumOf(p))return;
+      uploading=true;
+      try{
+        activeUploadAlbum=name;
+        const file=new File([p.blob],p.name,{type:p.type,lastModified:Date.parse(p.date)});
+        const bytes=await seal(state.key,await pack(file));
+        const r=await request(endpoint("/contents/"+p.path),{method:"PUT",body:JSON.stringify({message:"Organize encrypted photo",branch:state.config.branch,sha:p.sha,content:b64(bytes)})});
+        const data=await r.json();p.album=name;p.sha=data.content.sha;$("viewer").close();render();toast("Album updated.");
+      }catch(err){toast(err.message)}finally{activeUploadAlbum="";uploading=false}
+    });
+  });
+  const stage=document.querySelector("#viewer .viewer-image"),img=$("viewer-img");
+  let zoom=1,px=0,py=0,gesture=null;
+  function paint(){
+    const w=stage.clientWidth,h=stage.clientHeight;
+    const ratio=img.naturalWidth&&img.naturalHeight?Math.min(w/img.naturalWidth,h/img.naturalHeight):0;
+    const x=Math.max(0,(img.naturalWidth*ratio*zoom-w)/2),y=Math.max(0,(img.naturalHeight*ratio*zoom-h)/2);
+    px=Math.max(-x,Math.min(x,px));py=Math.max(-y,Math.min(y,py));
+    img.style.transform="translate("+px+"px,"+py+"px) scale("+zoom+")";
+    $("zoom-level").textContent=Math.round(zoom*100)+"%";$("zoom-out").disabled=zoom<=1;$("zoom-in").disabled=zoom>=5;
+    stage.classList.toggle("zoomed",zoom>1);
+  }
+  function setZoom(z){zoom=Math.max(1,Math.min(5,z));if(zoom===1){px=0;py=0}paint()}
+  function reset(){gesture=null;setZoom(1)}
+  updateViewer=function(){reset();originalUpdate()};
+  $("zoom-in").onclick=()=>setZoom(zoom+.5);$("zoom-out").onclick=()=>setZoom(zoom-.5);$("zoom-fit").onclick=reset;
+  img.addEventListener("load",paint);$("viewer").addEventListener("close",reset);window.addEventListener("resize",paint);
+  stage.addEventListener("wheel",e=>{e.preventDefault();setZoom(zoom+(e.deltaY<0?.25:-.25))},{passive:false});
+  stage.addEventListener("dblclick",e=>{if(!e.target.closest("button"))setZoom(zoom>1?1:2)});
+  stage.addEventListener("pointerdown",e=>{if(e.target.closest("button")||gesture)return;gesture={id:e.pointerId,x:e.clientX,y:e.clientY,px,py};stage.setPointerCapture(e.pointerId)});
+  stage.addEventListener("pointermove",e=>{if(!gesture||gesture.id!==e.pointerId||zoom===1)return;px=gesture.px+e.clientX-gesture.x;py=gesture.py+e.clientY-gesture.y;paint()});
+  stage.addEventListener("pointerup",e=>{if(!gesture||gesture.id!==e.pointerId)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;if(zoom===1&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1);gesture=null});
+  stage.addEventListener("pointercancel",()=>{gesture=null});
+  document.addEventListener("keydown",e=>{if(!$("viewer").open)return;if(e.key==="+"||e.key==="=")setZoom(zoom+.5);if(e.key==="-")setZoom(zoom-.5);if(e.key==="0")reset()});
+  $("fullscreen").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast("Full screen is unavailable in this browser.")}catch{toast("Full screen is unavailable in this browser.")}};
+  document.addEventListener("fullscreenchange",()=>{$("fullscreen").textContent=document.fullscreenElement?"Exit full screen":"Full screen";paint()});
 })();
-
 </script>
 </body></html>
 
