@@ -48,6 +48,22 @@ dialog .remember-option{display:flex;align-items:center;gap:9px;margin:14px 0 5p
 
 .password-action{padding:8px 12px;font-size:12px}#password-progress{font-size:13px;color:var(--muted);margin-top:10px}#password-progress:empty{display:none}
 @media(max-width:680px){.top-actions{gap:5px}.password-action{font-size:11px;padding:7px 8px}.crumb{gap:5px}}
+<style>
+.photo-card{user-select:none;-webkit-touch-callout:none}
+.photo-more{position:absolute;top:8px;left:8px;z-index:3;background:#17282cce;color:white;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;font-weight:750;font-size:12px;opacity:0}
+.photo-card:hover .photo-more,.photo-more:focus-visible,.photo-selected .photo-more{opacity:1}
+.photo-selected{outline:3px solid #3c8974;outline-offset:-3px}
+.photo-selected img{opacity:.76}
+.photo-selected:after{content:"✓";position:absolute;right:8px;bottom:8px;background:#245c58;color:white;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;pointer-events:none}
+.selection-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin-bottom:14px;background:#dcebe0;border-radius:13px;position:sticky;top:8px;z-index:5;box-shadow:0 3px 12px #20363816}
+.selection-bar strong{margin-right:auto;font-size:14px}.selection-bar button{padding:8px 10px;border-radius:8px;background:#fff;font-size:13px;font-weight:650}
+#selection-delete,.photo-menu .delete-option{color:#a43242}
+.photo-menu h2{margin:0;font-size:19px;max-width:85%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.photo-menu-options{display:grid;gap:5px;margin-top:15px}
+.photo-menu-options button{text-align:left;padding:12px;border-radius:10px;font-weight:600;background:#eef3ec}
+.photo-menu-options button:hover{background:#dce9dd}
+@media(hover:none){.photo-more{opacity:1;width:26px;height:26px;top:4px;left:4px;font-size:10px}}
+@media(max-width:680px){.photo-menu{position:fixed;top:auto;bottom:0;margin:0;width:100%;max-width:none;border-radius:20px 20px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}.selection-bar{top:4px;gap:5px}.selection-bar button{padding:7px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -85,6 +101,10 @@ dialog .remember-option{display:flex;align-items:center;gap:9px;margin:14px 0 5p
         <div class="view-switch"><button id="grid-view" class="selected" aria-label="Grid view" title="Grid view"><span data-icon="grid"></span></button><button id="list-view" aria-label="List view" title="List view"><span data-icon="list"></span></button></div></div>
       </div>
       <button class="album-back" id="album-back" hidden>‹ All albums</button>
+      <div class="selection-bar" id="selection-bar" hidden>
+ <strong id="selection-count">0 selected</strong>
+ <button id="selection-download">Download</button><button id="selection-share">Share</button><button id="selection-delete">Delete</button><button id="selection-clear">Cancel</button>
+</div>
       <div class="gallery" id="gallery"></div>
       <div class="empty" id="empty"><div class="empty-icon"><span data-icon="images"></span></div><h3 id="empty-title">Your library is locked</h3><p id="empty-text">Unlock your vault to see your saved photos here.</p><button class="secondary" id="empty-action">Unlock vault <span data-icon="arrow"></span></button></div>
     </section>
@@ -109,6 +129,7 @@ dialog .remember-option{display:flex;align-items:center;gap:9px;margin:14px 0 5p
   <label>Vault password<input id="password" type="password" required autocomplete="current-password" placeholder="Enter password"></label>
   <label id="unlock-token-wrap">GitHub access token <input id="unlock-token" type="password" autocomplete="off" placeholder="Optional for public reading"></label>
   <small id="unlock-token-help">Use a token with Contents write access to upload or delete photos.</small>
+  <small>This tab stays unlocked across refreshes and photo navigation until you lock it or close the tab. Use a trusted device.</small>
   <label class="remember-option"><input id="remember-token" type="checkbox"> Remember token on this device</label>
   <small>Optional. Encrypted with your vault password in this browser. Use only on a trusted device. Short passwords are easier to guess.</small>
   <button type="button" class="text-button" id="forget-token" hidden>Forget saved token</button>
@@ -120,7 +141,7 @@ dialog .remember-option{display:flex;align-items:center;gap:9px;margin:14px 0 5p
 <dialog id="viewer"><div class="viewer-head"><div><strong id="viewer-name"></strong><small id="viewer-date"></small></div><button class="close" data-close="viewer" aria-label="Close">×</button></div>
   <div class="viewer-image"><button class="viewer-arrow" id="prev" aria-label="Previous photo">‹</button><img id="viewer-img" alt=""><button class="viewer-arrow" id="next" aria-label="Next photo">›</button></div>
 <div class="viewer-tools"><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-level">100%</span><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit</button><button id="fullscreen">Full screen</button></div>
-  <div class="viewer-actions"><button class="secondary" id="viewer-fav">Favorite</button><button class="secondary" id="move-album">Move to album</button><button class="secondary" id="download">Download</button><button class="danger" id="delete">Delete</button></div>
+  <div class="viewer-actions"><button class="secondary" id="viewer-fav">Favorite</button><button class="secondary" id="move-album">Move to album</button><button class="secondary" id="viewer-share">Share</button><button class="secondary" id="download">Download</button><button class="danger" id="delete">Delete</button></div>
 </dialog>
 <dialog id="delete-dialog"><form id="delete-form"><h2>Delete this photo?</h2><p>This removes the current file from your repository. Git history may still retain earlier copies.</p><div class="viewer-actions"><button type="button" class="secondary" data-close="delete-dialog">Cancel</button><button type="submit" class="danger">Delete photo</button></div><div class="error" id="delete-error" role="alert"></div></form></dialog>
 <dialog id="write-dialog"><form id="write-form">
@@ -140,6 +161,18 @@ dialog .remember-option{display:flex;align-items:center;gap:9px;margin:14px 0 5p
  <div id="password-progress" role="status"></div><div class="error" id="password-error" role="alert"></div>
  <div class="viewer-actions"><button type="button" class="secondary" id="password-cancel">Cancel</button><button class="primary" type="submit" id="password-save">Change password</button></div>
 </form></dialog>
+<dialog id="photo-menu" class="photo-menu"><div class="dialog-head"><h2 id="photo-menu-title">Photo actions</h2><button type="button" class="close" id="menu-close" aria-label="Close">×</button></div>
+ <div class="photo-menu-options">
+  <button id="menu-open">Open photo</button><button id="menu-select">Select photos</button>
+  <button id="menu-download">Download</button><button id="menu-share">Share</button><button id="menu-delete" class="delete-option">Delete</button>
+ </div>
+</dialog>
+<dialog id="photo-delete-dialog"><form id="photo-delete-form"><h2 id="photo-delete-title">Delete photo?</h2>
+ <p>This removes the selected photos from the current GitHub branch. Older encrypted copies may remain in Git history.</p>
+ <div class="error" id="photo-delete-error" role="alert"></div>
+ <div class="viewer-actions"><button type="button" class="secondary" id="photo-delete-cancel">Cancel</button><button class="danger" id="photo-delete-confirm" type="submit">Delete</button></div>
+</form></dialog>
+<dialog id="session-restore"><h2>Restoring your vault</h2><p>Checking your saved tab session…</p><button class="secondary full" id="session-cancel" type="button">Unlock manually</button></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
@@ -196,9 +229,9 @@ async function content(path){return request(endpoint("/contents/"+path,true),{he
 async function put(path,bytes,message){
  return request(endpoint("/contents/"+path),{method:"PUT",body:JSON.stringify({message,branch:state.config.branch,content:b64(bytes)})});
 }
-async function derive(password,salt,iterations){
+async function derive(password,salt,iterations,extractable=false){
  const material=await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveKey"]);
- return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations,hash:"SHA-256"},material,{name:"AES-GCM",length:256},extractable,["encrypt","decrypt"]);
 }
 async function seal(key,bytes){
  const iv=random(12), data=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,bytes));
@@ -286,13 +319,13 @@ $("unlock-form").addEventListener("submit",async e=>{
    }
    if(password!==state.setup.password||password!==$("confirm-password").value)throw new Error("Passwords do not match.");
    if(!state.token)throw new Error("A GitHub token with Contents write access is required. Change repository to add one.");
-   const salt=random(16),iterations=600000;key=await derive(password,salt,iterations);
+   const salt=random(16),iterations=600000;key=await derive(password,salt,iterations,true);
    const check=await seal(key,enc.encode("FrameVault verification v1"));
    manifest={version:1,salt:b64(salt),iterations,check:b64(check)};
    await put(vault+"/manifest.json",enc.encode(JSON.stringify(manifest)),"Initialize encrypted photo vault");
   }else{
    if(manifest.version!==1||manifest.iterations!==600000)throw new Error("Unsupported vault format.");
-   key=await derive(password,un64(manifest.salt),manifest.iterations);
+   key=await derive(password,un64(manifest.salt),manifest.iterations,true);
    let check;try{check=dec.decode(await openBytes(key,un64(manifest.check)))}catch{throw new Error("Incorrect password. Please try again.")}
    if(check!=="FrameVault verification v1")throw new Error("Invalid vault verification.");
   }
@@ -300,7 +333,7 @@ $("unlock-form").addEventListener("submit",async e=>{
   let warning="";
   try{if($("remember-token").checked&&state.token)await rememberToken(password,state.token);else if(saved)forgetSavedToken()}
   catch{warning=" Token could not be saved in this browser."}
-  state.key=key;state.photos=photos;$("unlock-dialog").close();render();toast("Vault unlocked."+warning);
+  state.key=key;state.photos=photos;if(!await window.frameVaultTabSession.afterUnlock(key,state.token))warning+=" This browser could not keep the vault unlocked.";$("unlock-dialog").close();render();toast("Vault unlocked."+warning);
  }catch(err){state.token="";$("unlock-token-wrap").hidden=false;$("unlock-token-help").hidden=false;$("unlock-error").textContent=err.message}
  finally{btn.disabled=false}
 });
@@ -360,7 +393,7 @@ function render(){
  const list=visible(),gallery=$("gallery");gallery.replaceChildren();gallery.classList.toggle("list",state.view==="list");
  $("grid-view").classList.toggle("selected",state.view==="grid");$("list-view").classList.toggle("selected",state.view==="list");
  for(const p of list){
-  const card=document.createElement("article");card.className="photo-card";
+  const card=document.createElement("article");card.className="photo-card";card.dataset.path=p.path;
   const b=document.createElement("button");b.className="open-photo";b.onclick=()=>openViewer(p.path);
   const img=document.createElement("img");img.src=p.url;img.alt=p.name;img.loading="lazy";
   const info=document.createElement("span");info.className="photo-info";
@@ -514,7 +547,7 @@ render();
       const heading=document.createElement("h3");heading.textContent=dayLabel(photos[0].date);
       const grid=document.createElement("div");grid.className="date-grid";
       for(const p of photos){
-        const card=document.createElement("article");card.className="photo-card";
+        const card=document.createElement("article");card.className="photo-card";card.dataset.path=p.path;
         const b=document.createElement("button");b.className="open-photo";b.onclick=()=>openViewer(p.path);
         const img=document.createElement("img");img.src=p.url;img.alt=p.name;img.loading="lazy";
         const info=document.createElement("span");info.className="photo-info";info.textContent=p.name;b.append(img,info);
@@ -634,7 +667,7 @@ render();
    let check="";try{check=dec.decode(await openBytes(oldKey,un64(oldManifest.check)))}catch{}
    if(check!=="FrameVault verification v1")throw Error("Current vault password is incorrect.");
    const salt=random(16),iterations=600000;
-   newKey=await derive(newPass,salt,iterations);
+   newKey=await derive(newPass,salt,iterations,true);
    const checkBytes=await seal(newKey,enc.encode("FrameVault verification v1"));
    const manifestBytes=enc.encode(JSON.stringify({version:1,salt:b64(salt),iterations,check:b64(checkBytes)}));
    const entries=[];
@@ -672,13 +705,263 @@ render();
    busy=false;uploading=false;$("password-save").disabled=false;$("password-cancel").disabled=false;
   }
   if(published){
-   state.key=newKey;for(const p of state.photos)p.sha=updates.get(p.path)||p.sha;
+   state.key=newKey;await window.frameVaultTabSession.rekey(newKey,state.token);for(const p of state.photos)p.sha=updates.get(p.path)||p.sha;
    if(savedTokenRecord()){
     try{await rememberToken(newPass,state.token)}catch{try{forgetSavedToken()}catch{}warning=" Saved token removed; enter it again next time."}
    }
    $("password-change-dialog").close();render();toast("Vault password changed."+warning);
   }
  };
+})();
+</script>
+<script>
+(function(){
+ let menuPath=null,selected=new Set(),press=null,suppressUntil=0,pendingDelete=[],deleting=false;
+ const byPath=path=>state.photos.find(p=>p.path===path);
+ const cardOf=target=>target instanceof Element?target.closest(".photo-card[data-path]"):null;
+ const safeName=name=>(name||"photo").replace(/[\\/:"*?<>|\x00-\x1f]/g,"_");
+ const previousRender=render;
+ render=function(){
+  previousRender();
+  if(!state.key)selected.clear();
+  const gallery=$("gallery");
+  gallery.querySelectorAll(".photo-card[data-path]").forEach(card=>{
+   const path=card.dataset.path;
+   card.classList.toggle("photo-selected",selected.has(path));
+   const more=document.createElement("button");more.type="button";more.className="photo-more";
+   more.textContent="•••";more.title="Photo actions";more.setAttribute("aria-label","Photo actions");
+   more.onclick=e=>{e.stopPropagation();openMenu(path)};card.append(more);
+  });
+  $("selection-bar").hidden=!selected.size;
+  $("selection-count").textContent=selected.size+" selected";
+ };
+ function toggle(path){if(!byPath(path))return;if(selected.has(path))selected.delete(path);else selected.add(path);render()}
+ function clearSelection(){selected.clear();render()}
+ function openMenu(path){
+  if(!byPath(path)||!state.key)return;
+  menuPath=path;$("photo-menu-title").textContent=byPath(path).name;
+  showDialog("photo-menu");
+ }
+ function closeMenu(){if($("photo-menu").open)$("photo-menu").close()}
+ function photosFor(paths){return paths.map(byPath).filter(Boolean)}
+ function saveBlob(blob,name){
+  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=safeName(name);
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }
+ const crcTable=Uint32Array.from({length:256},(_,n)=>{let c=n;for(let i=0;i<8;i++)c=(c&1)?0xedb88320^(c>>>1):c>>>1;return c>>>0});
+ function crc32(bytes){let c=0xffffffff;for(const b of bytes)c=crcTable[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0}
+ function header(size){const bytes=new Uint8Array(size),v=new DataView(bytes.buffer);return {bytes,u16:(i,n)=>v.setUint16(i,n,true),u32:(i,n)=>v.setUint32(i,n,true)}}
+ async function zipPhotos(photos){
+  if(photos.length>65535)throw Error("Too many photos for one ZIP.");
+  const parts=[],central=[];let offset=0,centralSize=0;const names=new Set();
+  for(const p of photos){
+   let name=safeName(p.name),base=name,i=2;
+   while(names.has(name)){const dot=base.lastIndexOf(".");name=dot>0?base.slice(0,dot)+" ("+i+++ ")"+base.slice(dot):base+" ("+i+++ ")"}
+   names.add(name);const nb=enc.encode(name),data=new Uint8Array(await p.blob.arrayBuffer()),crc=crc32(data);
+   if(nb.length>65535||offset+30+nb.length+data.length>0xffffffff)throw Error("Selection is too large for one ZIP.");
+   const l=header(30);l.u32(0,0x04034b50);l.u16(4,20);l.u16(6,0x800);l.u32(14,crc);l.u32(18,data.length);l.u32(22,data.length);l.u16(26,nb.length);
+   const c=header(46);c.u32(0,0x02014b50);c.u16(4,20);c.u16(6,20);c.u16(8,0x800);c.u32(16,crc);c.u32(20,data.length);c.u32(24,data.length);c.u16(28,nb.length);c.u32(42,offset);
+   parts.push(l.bytes,nb,p.blob);central.push(c.bytes,nb);offset+=30+nb.length+data.length;centralSize+=46+nb.length;
+  }
+  if(offset+centralSize>0xffffffff)throw Error("Selection is too large for one ZIP.");
+  const end=header(22);end.u32(0,0x06054b50);end.u16(8,photos.length);end.u16(10,photos.length);end.u32(12,centralSize);end.u32(16,offset);
+  return new Blob([...parts,...central,end.bytes],{type:"application/zip"});
+ }
+ async function download(paths){
+  const photos=photosFor(paths);if(!photos.length)return;
+  try{
+   if(photos.length===1){saveBlob(photos[0].blob,photos[0].name);return}
+   toast("Preparing ZIP…");saveBlob(await zipPhotos(photos),"FrameVault-photos.zip");
+  }catch(err){toast(err.message)}
+ }
+ async function share(paths){
+  const photos=photosFor(paths);if(!photos.length)return;
+  try{
+   const files=photos.map(p=>new File([p.blob],safeName(p.name),{type:p.type||p.blob.type}));
+   if(!navigator.share||!navigator.canShare||!navigator.canShare({files})){toast("File sharing is unavailable in this browser. Use Download instead.");return}
+   await navigator.share({files});
+  }catch(err){if(err.name!=="AbortError")toast("Sharing failed. Try Download instead.")}
+ }
+ function askDelete(paths){
+  const valid=paths.filter(p=>!!byPath(p));if(!valid.length)return;
+  requireWrite(()=>{
+   pendingDelete=valid;$("photo-delete-title").textContent="Delete "+valid.length+" photo"+(valid.length===1?"?":"s?");
+   $("photo-delete-error").textContent="";showDialog("photo-delete-dialog");
+  });
+ }
+ $("photo-delete-form").onsubmit=async e=>{
+  e.preventDefault();if(deleting||!state.key||!state.token)return;
+  deleting=true;uploading=true;$("photo-delete-confirm").disabled=true;$("photo-delete-cancel").disabled=true;
+  let count=0;
+  try{
+   for(const path of [...pendingDelete]){
+    const p=byPath(path);if(!p){pendingDelete=pendingDelete.filter(x=>x!==path);continue}
+    await request(endpoint("/contents/"+p.path),{method:"DELETE",body:JSON.stringify({message:"Delete encrypted photo",sha:p.sha,branch:state.config.branch})});
+    URL.revokeObjectURL(p.url);state.photos=state.photos.filter(x=>x.path!==path);state.favorites.delete(path);selected.delete(path);
+    pendingDelete=pendingDelete.filter(x=>x!==path);count++;
+   }
+   localStorage.setItem(favoriteKey(),JSON.stringify([...state.favorites]));
+   $("photo-delete-dialog").close();render();toast(count+" photo"+(count===1?"":"s")+" deleted from the current branch.");
+  }catch(err){
+   localStorage.setItem(favoriteKey(),JSON.stringify([...state.favorites]));render();
+   $("photo-delete-error").textContent=count+" deleted. "+err.message;
+  }finally{deleting=false;uploading=false;$("photo-delete-confirm").disabled=false;$("photo-delete-cancel").disabled=false}
+ };
+ $("photo-delete-cancel").onclick=()=>{if(!deleting)$("photo-delete-dialog").close()};
+ $("photo-delete-dialog").addEventListener("cancel",e=>{if(deleting)e.preventDefault()});
+ $("menu-open").onclick=()=>{const path=menuPath;closeMenu();if(path)openViewer(path)};
+ $("menu-select").onclick=()=>{const path=menuPath;closeMenu();if(path)toggle(path)};
+ $("menu-download").onclick=()=>{const path=menuPath;closeMenu();if(path)download([path])};
+ $("menu-share").onclick=()=>{const path=menuPath;closeMenu();if(path)share([path])};
+ $("menu-delete").onclick=()=>{const path=menuPath;closeMenu();if(path)askDelete([path])};
+ $("menu-close").onclick=closeMenu;
+ $("selection-clear").onclick=clearSelection;
+ $("selection-download").onclick=()=>download([...selected]);
+ $("selection-share").onclick=()=>share([...selected]);
+ $("selection-delete").onclick=()=>askDelete([...selected]);
+ $("viewer-share").onclick=()=>{if(state.selected)share([state.selected])};
+ function cancelPress(){if(press){clearTimeout(press.timer);press=null}}
+ document.addEventListener("pointerdown",e=>{
+  if(e.button!==0||e.target.closest("button.photo-more,button.fav-button"))return;
+  const card=cardOf(e.target);if(!card)return;
+  cancelPress();const path=card.dataset.path;
+  press={id:e.pointerId,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{suppressUntil=Date.now()+1200;openMenu(path);press=null},550)};
+ },true);
+ document.addEventListener("pointermove",e=>{if(press&&press.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>12)cancelPress()},true);
+ document.addEventListener("pointerup",cancelPress,true);document.addEventListener("pointercancel",cancelPress,true);
+ document.addEventListener("contextmenu",e=>{const card=cardOf(e.target);if(!card)return;e.preventDefault();cancelPress();suppressUntil=Date.now()+1000;openMenu(card.dataset.path)},true);
+ document.addEventListener("click",e=>{
+  const card=cardOf(e.target);if(!card)return;
+  if(e.target.closest(".photo-more"))return;
+  if(Date.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();return}
+  if(selected.size){e.preventDefault();e.stopImmediatePropagation();toggle(card.dataset.path)}
+ },true);
+ render();
+})();
+</script>
+<script>
+(function(){
+ const storageKey="framevault.tab-session.v2",legacy=["framevault.tab-session.v1"];
+ let restoring=false,cancelled=false,activeId="",channel=null;
+ const fingerprint=()=>state.config?JSON.stringify([state.config.owner.toLowerCase(),state.config.repo.toLowerCase(),state.config.branch]):"";
+ function read(){try{return JSON.parse(sessionStorage.getItem(storageKey)||"null")}catch{return null}}
+ function historyData(){return history.state&&typeof history.state==="object"?{...history.state}:{}}
+ function replaceHistory(data){history.replaceState(data,"",location.href)}
+ function connectChannel(){
+  if(channel||typeof BroadcastChannel==="undefined")return;
+  try{
+   channel=new BroadcastChannel("framevault-tab-coordination");
+   channel.onmessage=e=>{
+    const m=e.data;
+    if(m&&m.type==="probe"&&activeId&&m.id===activeId)channel.postMessage({type:"active",nonce:m.nonce});
+   };
+  }catch{channel=null}
+ }
+ function duplicate(id){
+  connectChannel();if(!channel)return Promise.resolve(false);
+  return new Promise(resolve=>{
+   const nonce=crypto.randomUUID(),ch=channel;
+   const listener=e=>{if(e.data&&e.data.type==="active"&&e.data.nonce===nonce){ch.removeEventListener("message",listener);clearTimeout(timer);resolve(true)}};
+   ch.addEventListener("message",listener);
+   const timer=setTimeout(()=>{ch.removeEventListener("message",listener);resolve(false)},180);
+   ch.postMessage({type:"probe",id,nonce});
+  });
+ }
+ function clear(){
+  activeId="";
+  try{sessionStorage.removeItem(storageKey);legacy.forEach(k=>sessionStorage.removeItem(k))}catch{}
+  try{const h=historyData();delete h.frameVaultTab;delete h.frameVaultPhoto;replaceHistory(h)}catch{}
+ }
+ async function save(key,token,tabId){
+  try{
+   const raw=await crypto.subtle.exportKey("raw",key);
+   const id=tabId||crypto.randomUUID(),tokenBytes=token?b64(await seal(key,enc.encode(token))):"";
+   const h=historyData();h.frameVaultTab=id;replaceHistory(h);
+   sessionStorage.setItem(storageKey,JSON.stringify({version:2,config:fingerprint(),tabId:id,key:b64(new Uint8Array(raw)),token:tokenBytes}));
+   new Uint8Array(raw).fill(0);activeId=id;connectChannel();return true;
+  }catch{clear();return false}
+ }
+ async function afterUnlock(key,token){return await save(key,token)}
+ async function rekey(key,token){const r=read();if(r&&r.config===fingerprint())await save(key,token,r.tabId)}
+ const previousLock=lockVault;
+ lockVault=function(notify=true){if(uploading)return previousLock(notify);clear();return previousLock(notify)};
+ const previousOpen=openViewer,previousStep=step;
+ openViewer=function(path,fromHistory=false){
+  if(!state.key||!state.photos.some(p=>p.path===path))return;
+  if($("viewer").open){state.selected=path;updateViewer()}else previousOpen(path);
+  if(!fromHistory){
+   const h=historyData(),r=read();
+   if(r&&h.frameVaultTab===r.tabId){h.frameVaultPhoto=path;history.pushState(h,"",location.href)}
+  }
+ };
+ step=function(delta){
+  previousStep(delta);
+  const h=historyData();
+  if($("viewer").open&&state.selected&&h.frameVaultPhoto){h.frameVaultPhoto=state.selected;replaceHistory(h)}
+ };
+ $("viewer").addEventListener("close",()=>{
+  const h=historyData();if(h.frameVaultPhoto&&state.key)history.back();
+ });
+ window.addEventListener("popstate",()=>{
+  const h=historyData(),r=read();
+  if(state.key&&r&&h.frameVaultTab===r.tabId&&h.frameVaultPhoto&&state.photos.some(p=>p.path===h.frameVaultPhoto)){
+   openViewer(h.frameVaultPhoto,true);return;
+  }
+  if($("viewer").open)$("viewer").close();
+  if(h.frameVaultPhoto)delete h.frameVaultPhoto;
+  if(state.key&&r)h.frameVaultTab=r.tabId;
+  else delete h.frameVaultTab;
+  try{replaceHistory(h)}catch{}
+ });
+ function restoreViewer(){
+  const h=historyData(),r=read();
+  if(state.key&&r&&h.frameVaultTab===r.tabId&&h.frameVaultPhoto&&state.photos.some(p=>p.path===h.frameVaultPhoto))openViewer(h.frameVaultPhoto,true);
+  else if(h.frameVaultPhoto){delete h.frameVaultPhoto;try{replaceHistory(h)}catch{}}
+ }
+ function stopRestore(){
+  if(!restoring)return;
+  cancelled=true;restoring=false;clear();state.token="";
+  if($("session-restore").open)$("session-restore").close();
+  toast("Unlock manually to continue.");
+ }
+ $("session-cancel").onclick=stopRestore;
+ $("session-restore").addEventListener("cancel",e=>{e.preventDefault();stopRestore()});
+ async function restore(){
+  try{legacy.forEach(k=>sessionStorage.removeItem(k))}catch{}
+  const r=read(),h=historyData();
+  if(!r)return;
+  if(r.version!==2||!state.config||r.config!==fingerprint()||!r.tabId||h.frameVaultTab!==r.tabId){clear();return}
+  restoring=true;cancelled=false;showDialog("session-restore");
+  const timeout=setTimeout(stopRestore,45000);
+  try{
+   if(await duplicate(r.tabId)){stopRestore();return}
+   const key=await crypto.subtle.importKey("raw",un64(r.key),{name:"AES-GCM"},true,["encrypt","decrypt"]);
+   const token=r.token?dec.decode(await openBytes(key,un64(r.token))):"";
+   if(cancelled)return;
+   state.token=token;
+   const manifest=await (await content(vault+"/manifest.json")).json();
+   if(manifest.version!==1||manifest.iterations!==600000)throw Error("Unsupported vault.");
+   if(dec.decode(await openBytes(key,un64(manifest.check)))!=="FrameVault verification v1")throw Error("Vault changed.");
+   const photos=await loadPhotos(key);
+   if(cancelled){photos.forEach(p=>URL.revokeObjectURL(p.url));return}
+   activeId=r.tabId;connectChannel();state.key=key;state.photos=photos;restoring=false;
+   $("session-restore").close();render();restoreViewer();toast("Vault session restored.");
+  }catch(err){
+   if(!cancelled){state.token="";clear();restoring=false;if($("session-restore").open)$("session-restore").close();toast("Session could not be restored. Unlock again.")}
+  }finally{clearTimeout(timeout)}
+ }
+ document.querySelector(".brand").addEventListener("click",e=>{
+  e.preventDefault();state.section="all";$("search").value="";render();
+ });
+ window.addEventListener("pagehide",()=>{if(channel){channel.close();channel=null}activeId=""});
+ window.addEventListener("pageshow",e=>{
+  if(!e.persisted||!state.key)return;
+  const r=read(),h=historyData();
+  if(!r||h.frameVaultTab!==r.tabId){lockVault(false);return}
+  activeId=r.tabId;connectChannel();
+ });
+ window.frameVaultTabSession={afterUnlock,rekey,clear};
+ restore();
 })();
 </script>
 </body></html>
