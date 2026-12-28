@@ -641,7 +641,11 @@ async function readSavedToken(password,record){
  try{if(record.version!==1||record.iterations!==600000)throw Error();const key=await derive(password,un64(record.salt),record.iterations);return dec.decode(await openBytes(key,un64(record.cipher)))}
  catch{throw new Error("Saved token could not be unlocked. Check the password or enter a new GitHub token.")}
 }
-async function rememberToken(password,token){
+async function rememberToken(password,token,vaultKey=null,vaultSalt=null){
+ if(vaultKey&&vaultSalt){
+  const cipher=await seal(vaultKey,enc.encode(token));
+  localStorage.setItem(savedTokenKey(),JSON.stringify({version:2,iterations:600000,salt:vaultSalt,cipher:b64(cipher)}));return;
+ }
  const salt=random(16),iterations=600000,key=await derive(password,salt,iterations),cipher=await seal(key,enc.encode(token));
  localStorage.setItem(savedTokenKey(),JSON.stringify({version:1,iterations,salt:b64(salt),cipher:b64(cipher)}));
 }
@@ -699,8 +703,16 @@ $("unlock-form").addEventListener("submit",async e=>{
  try{
   if(!window.isSecureContext||!crypto.subtle)throw new Error("Use HTTPS or localhost to enable encryption.");
   const enteredToken=$("unlock-token").value.trim(),saved=savedTokenRecord();
+  let localKey=null,localSalt=null;
   if(enteredToken)state.token=enteredToken;
-  else if(!state.token&&saved)state.token=await readSavedToken(password,saved);
+  else if(!state.token&&saved){
+   if(saved.version===2&&saved.iterations===600000){
+    try{
+     localSalt=saved.salt;localKey=await derive(password,un64(localSalt),600000,true);
+     state.token=dec.decode(await openBytes(localKey,un64(saved.cipher)));
+    }catch{throw new Error("Saved token could not be unlocked. Check the password or enter a new GitHub token.")}
+   }else state.token=await readSavedToken(password,saved);
+  }
   if($("remember-token").checked&&!state.token)throw new Error("Enter a GitHub token to remember it on this device.");
   let manifest;
   try{manifest=await (await content(vault+"/manifest.json")).json()}
@@ -720,15 +732,21 @@ $("unlock-form").addEventListener("submit",async e=>{
    await put(vault+"/manifest.json",enc.encode(JSON.stringify(manifest)),"Initialize encrypted photo vault");
   }else{
    if(manifest.version!==1||manifest.iterations!==600000)throw new Error("Unsupported vault format.");
-   key=await derive(password,un64(manifest.salt),manifest.iterations,true);
+   key=localKey&&localSalt===manifest.salt?localKey:await derive(password,un64(manifest.salt),manifest.iterations,true);
    let check;try{check=dec.decode(await openBytes(key,un64(manifest.check)))}catch{throw new Error("Incorrect password. Please try again.")}
    if(check!=="FrameVault verification v1")throw new Error("Invalid vault verification.");
   }
-  const photos=await loadPhotos(key);
   let warning="";
-  try{if($("remember-token").checked&&state.token)await rememberToken(password,state.token);else if(saved)forgetSavedToken()}
-  catch{warning=" Token could not be saved in this browser."}
-  state.key=key;state.photos=photos;if(!await window.frameVaultTabSession.afterUnlock(key,state.token))warning+=" This browser could not keep the vault unlocked.";$("unlock-dialog").close();render();toast("Vault unlocked."+warning);
+  try{
+   if($("remember-token").checked&&state.token){
+    if(enteredToken||!saved||saved.version!==2||saved.salt!==manifest.salt)
+     await rememberToken(password,state.token,key,manifest.salt);
+   }else if(saved)forgetSavedToken();
+  }catch{warning=" Token could not be saved in this browser."}
+  state.key=key;state.photos=[];
+  if(!await window.frameVaultTabSession.afterUnlock(key,state.token))warning+=" This browser could not keep the vault unlocked.";
+  $("unlock-dialog").close();render();toast("Vault unlocked."+warning);
+  window.frameVaultTabSession.startSync(key);
  }catch(err){state.token="";$("unlock-token-wrap").hidden=false;$("unlock-token-help").hidden=false;$("unlock-error").textContent=err.message}
  finally{btn.disabled=false}
 });
@@ -1410,12 +1428,12 @@ render();
   try{return dec.decode(await openBytes(key,un64(manifest.check)))==="FrameVault verification v1"?true:"changed"}
   catch{return "changed"}
  }
- async function syncAfterRestore(key){
+ async function syncAfterRestore(key,alreadyVerified=false){
   if(syncing||state.key!==key)return;
   const epoch=++syncEpoch;syncing=true;syncFailed=false;render();showSync("Vault unlocked. Loading photos…");
   const results=await Promise.allSettled([
    loadPhotos(key,(done,total)=>{if(epoch===syncEpoch)showSync("Loading photos "+done+" / "+total+"…")}),
-   verifyRemote(key)
+   alreadyVerified?Promise.resolve(true):verifyRemote(key)
   ]);
   const loaded=results[0],verified=results[1];
   if(epoch!==syncEpoch||state.key!==key){
@@ -1466,7 +1484,7 @@ render();
   if(!r||h.frameVaultTab!==r.tabId){lockVault(false);return}
   activeId=r.tabId;connectChannel();
  });
- window.frameVaultTabSession={afterUnlock,rekey,clear};
+ window.frameVaultTabSession={afterUnlock,rekey,clear,startSync:key=>syncAfterRestore(key,true)};
  restore();
 })();
 </script>
