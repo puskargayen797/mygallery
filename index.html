@@ -566,13 +566,29 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  #viewer .viewer-head,#viewer .viewer-tools,#viewer .viewer-arrow{transition:none}
 }
 </style>
+<style id="fv-all-files-style">
+.fv-file-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;width:100%;aspect-ratio:1;background:linear-gradient(145deg,#233b60,#15253d);color:#bcd7ff;overflow:hidden;border-radius:8px}
+.fv-file-tile svg{width:38%;max-width:65px;min-width:26px;height:auto}
+.fv-file-tile strong{font-size:clamp(10px,1.8vw,14px);letter-spacing:.08em}
+.fv-kind-video{color:#b9b2ff}.fv-kind-audio{color:#9ce2dc}
+.album-tile .fv-file-tile{aspect-ratio:1.15}
+#viewer .fv-file-preview{display:none}
+#viewer.fv-other #viewer-img,#viewer.fv-other .viewer-tools{display:none!important}
+#viewer.fv-other .fv-file-preview{position:absolute;inset:62px 18px 20px;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;overflow:auto;pointer-events:auto}
+#viewer .fv-file-preview .fv-file-tile{width:min(150px,35vw);flex:none}
+#viewer .fv-file-preview strong{max-width:90%;overflow-wrap:anywhere}
+#viewer .fv-file-preview small{color:#aabedb}
+#viewer .fv-file-preview button{background:#24466f;color:white;border-radius:20px;padding:10px 18px}
+#viewer .fv-file-preview video{max-width:100%;max-height:100%;width:auto}
+#viewer .fv-file-preview audio{max-width:90%;width:420px}
+</style>
 </head>
 <body>
 <aside class="sidebar">
   <a class="brand" href="#" aria-label="FrameVault home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTUiIGZpbGw9IiMxNDI4NGEiLz48cGF0aCBkPSJNMjQgOGM4IDAgMTQgNiAxNCAxNEgyNHoiIGZpbGw9IiM3N2JhZmYiLz48cGF0aCBkPSJNNDAgMjRjMCA4LTYgMTQtMTQgMTRWMjR6IiBmaWxsPSIjYTBkZmZmIi8+PHBhdGggZD0iTTI0IDQwYy04IDAtMTQtNi0xNC0xNGgxNHoiIGZpbGw9IiM3NzlhZmYiLz48cGF0aCBkPSJNOCAyNGMwLTggNi0xNCAxNC0xNHYxNHoiIGZpbGw9IiNiN2FjZmYiLz48Y2lyY2xlIGN4PSIyNCIgY3k9IjI0IiByPSI0IiBmaWxsPSIjZmZmIi8+PC9zdmc+DQo=" alt=""><span>FrameVault</span></a>
   <div class="side-label">WORKSPACE</div>
   <nav aria-label="Library navigation">
-    <button class="nav active" id="nav-all"><span data-icon="grid"></span>All photos</button>
+    <button class="nav active" id="nav-all"><span data-icon="grid"></span>All files</button>
     <button class="nav" id="nav-albums"><span data-icon="folder"></span>Albums</button>
     <button class="nav" id="nav-fav"><span data-icon="heart"></span>Favorites</button>
   </nav>
@@ -587,8 +603,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
     <div class="top-actions"><button class="secondary password-action" id="change-vault-password" hidden>Change password</button><span class="status" id="status"><i></i>Locked</span><button class="icon-button" id="top-lock" title="Unlock vault" aria-label="Unlock vault"><span data-icon="lock"></span></button></div>
   </header>
   <div class="content">
-    <div class="page-heading"><div><div class="eyebrow">YOUR WORKSPACE</div><h1 id="page-title">Photos</h1><p id="page-subtitle">Your personal photo library, all in one place.</p></div>
-    <button class="primary" id="upload-top"><span data-icon="upload"></span>Upload photos</button></div>
+    <div class="page-heading"><div><div class="eyebrow">YOUR WORKSPACE</div><h1 id="page-title">Photos</h1><p id="page-subtitle">Your personal file library, all in one place.</p></div>
+    <button class="primary" id="upload-top"><span data-icon="upload"></span>Upload files</button></div>
     <section class="hero" aria-label="Private photo vault">
       <div class="hero-art"></div>
       <div class="hero-copy"><div class="hero-tag"><span data-icon="shield"></span> PRIVATE VAULT</div>
@@ -597,7 +613,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
       <button class="hero-button" id="hero-action"><span data-icon="unlock"></span>Unlock vault</button></div>
     </section>
     <section class="library">
-      <div class="library-header"><div><div class="eyebrow">COLLECTION</div><h2 id="library-title">Photo library</h2></div>
+      <div class="library-header"><div><div class="eyebrow">COLLECTION</div><h2 id="library-title">File library</h2></div>
         <div class="view-controls"><label class="search"><span data-icon="search"></span><input id="search" placeholder="Search photos" aria-label="Search photos"></label>
         <div class="view-switch"><button id="grid-view" class="selected" aria-label="Grid view" title="Grid view"><span data-icon="grid"></span></button><button id="list-view" aria-label="List view" title="List view"><span data-icon="list"></span></button></div></div>
       </div>
@@ -613,7 +629,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
     <footer><span>FrameVault</span><span>•</span><span>Private photo workspace</span></footer>
   </div>
 </main>
-<input type="file" id="files" accept="image/*" multiple hidden>
+<input type="file" id="files" multiple hidden>
 <dialog id="connect-dialog"><form id="connect-form">
   <div class="dialog-head"><div class="dialog-icon"><span data-icon="folder"></span></div><button type="button" class="close" data-close="connect-dialog" aria-label="Close">×</button></div>
   <h2>Connect a repository</h2><p>Choose the GitHub repository that will hold your encrypted photos.</p>
@@ -883,6 +899,70 @@ $("unlock-form").addEventListener("submit",async e=>{
  }catch(err){state.token="";$("unlock-token-wrap").hidden=false;$("unlock-token-help").hidden=false;$("unlock-error").textContent=err.message}
  finally{btn.disabled=false}
 });
+
+// File type handling. Preview only with passive media elements.
+function fvKind(p){
+ const type=(p.type||"").toLowerCase(),ext=(p.name||"").split(".").pop().toLowerCase();
+ if(["image/jpeg","image/png","image/webp","image/gif","image/avif","image/bmp","image/svg+xml","image/x-icon","image/vnd.microsoft.icon"].includes(type)||
+    (!type||type==="application/octet-stream")&&["jpg","jpeg","png","webp","gif","avif","bmp","svg","ico"].includes(ext))return "image";
+ if(type.startsWith("video/")||((!type||type==="application/octet-stream")&&["mp4","webm","mov","m4v","ogv"].includes(ext)))return "video";
+ if(type.startsWith("audio/")||((!type||type==="application/octet-stream")&&["mp3","wav","ogg","m4a","flac","aac","opus"].includes(ext)))return "audio";
+ return "file";
+}
+function fvGlyph(kind){
+ const shapes={
+  file:'<path d="M6 3h8l5 5v13H6zM14 3v6h5"/>',
+  video:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',
+  audio:'<path d="M9 18V5l11-2v13M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>'
+ };
+ return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(shapes[kind]||shapes.file)+'</svg>';
+}
+function fvBadge(p,kind=fvKind(p)){
+ const el=document.createElement("span");el.className="fv-file-tile fv-kind-"+kind;
+ el.innerHTML=fvGlyph(kind);
+ const ext=document.createElement("strong");
+ ext.textContent=(p.name||"FILE").includes(".")?(p.name.split(".").pop().slice(0,8).toUpperCase()||"FILE"):"FILE";
+ el.append(ext);return el;
+}
+function fvTile(p,cover=false){
+ if(fvKind(p)!=="image")return fvBadge(p);
+ const img=document.createElement("img");img.src=p.url;img.alt=cover?"":p.name;img.loading="lazy";
+ img.addEventListener("error",()=>img.replaceWith(fvBadge(p,"file")),{once:true});return img;
+}
+function fvShowFile(p){
+ const viewer=$("viewer"),stage=viewer.querySelector(".viewer-image"),img=$("viewer-img");
+ if(viewer.dataset.filePath===p.path)return;
+ let panel=$("fv-file-preview");
+ if(!panel){panel=document.createElement("div");panel.id="fv-file-preview";panel.className="fv-file-preview";stage.append(panel)}
+ if(!viewer.dataset.fileBound){
+  viewer.dataset.fileBound="1";
+  viewer.addEventListener("close",()=>{
+   panel.querySelectorAll("video,audio").forEach(m=>{m.pause();m.removeAttribute("src");m.load()});
+   panel.replaceChildren();delete viewer.dataset.filePath;viewer.classList.remove("fv-other");img.onerror=null;
+  });
+ }
+ panel.querySelectorAll("video,audio").forEach(m=>{m.pause();m.removeAttribute("src");m.load()});
+ panel.replaceChildren();img.onerror=null;viewer.dataset.filePath=p.path;
+ const kind=fvKind(p);
+ function generic(labelKind){
+  viewer.classList.add("fv-other");img.removeAttribute("src");panel.replaceChildren();
+  const badge=fvBadge(p,labelKind),name=document.createElement("strong"),size=document.createElement("small"),button=document.createElement("button");
+  name.textContent=p.name;size.textContent=p.blob.size.toLocaleString()+" bytes";
+  button.type="button";button.textContent="Download";button.onclick=()=>$("download").click();
+  panel.append(badge,name,size,button);
+ }
+ if(kind==="image"){
+  viewer.classList.remove("fv-other");img.alt=p.name;
+  img.onerror=()=>{if(viewer.dataset.filePath===p.path)generic("file")};img.src=p.url;
+ }else if(kind==="video"||kind==="audio"){
+  viewer.classList.add("fv-other");img.removeAttribute("src");
+  const media=document.createElement(kind);media.controls=true;media.preload="metadata";
+  if(kind==="video")media.playsInline=true;
+  media.src=p.url;media.addEventListener("error",()=>{if(viewer.dataset.filePath===p.path)generic(kind)},{once:true});
+  panel.append(media);
+ }else generic("file");
+}
+
 function unpack(bytes){
  const len=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(0);
  if(len>bytes.length-4)throw new Error("Invalid photo metadata.");
@@ -891,7 +971,7 @@ function unpack(bytes){
  return {...meta,url:URL.createObjectURL(blob),blob};
 }
 async function pack(file){
- const meta=enc.encode(JSON.stringify({name:file.name,type:file.type,date:new Date(file.lastModified||Date.now()).toISOString()}));
+ const meta=enc.encode(JSON.stringify({name:file.name,type:file.type||"application/octet-stream",date:new Date(file.lastModified||Date.now()).toISOString()}));
  const data=new Uint8Array(await file.arrayBuffer()),out=new Uint8Array(4+meta.length+data.length);
  new DataView(out.buffer).setUint32(0,meta.length);out.set(meta,4);out.set(data,4+meta.length);return out;
 }
@@ -931,17 +1011,17 @@ function render(){
  $("top-lock").innerHTML=icon(open?"lock":"unlock");$("top-lock").title=open?"Lock vault":"Unlock vault";$("top-lock").setAttribute("aria-label",$("top-lock").title);
  $("nav-all").classList.toggle("active",!fav);$("nav-fav").classList.toggle("active",fav);
  $("page-title").textContent=fav?"Favorites":"Photos";$("crumb-current").textContent=fav?"Favorites":"Photos";
- $("page-subtitle").textContent=fav?"Your favorite moments, collected together.":"Your personal photo library, all in one place.";
- $("library-title").textContent=fav?"Favorite photos":"Photo library";
+ $("page-subtitle").textContent=fav?"Your favorite moments, collected together.":"Your personal file library, all in one place.";
+ $("library-title").textContent=fav?"Favorite photos":"File library";
  $("hero-title").textContent=open?"Your vault is open.":"A home for your memories.";
- $("hero-text").textContent=open?"Add photos to your encrypted collection. Your files are saved to your connected GitHub repository.":"Unlock your vault to view and add photos, securely stored in your GitHub repository.";
- $("hero-action").innerHTML=icon(open?"upload":"unlock")+(open?"Add photos":"Unlock vault");
+ $("hero-text").textContent=open?"Add files to your encrypted collection. Your files are saved to your connected GitHub repository.":"Unlock your vault to view and add photos, securely stored in your GitHub repository.";
+ $("hero-action").innerHTML=icon(open?"upload":"unlock")+(open?"Add files":"Unlock vault");
  const list=visible(),gallery=$("gallery");gallery.replaceChildren();gallery.classList.toggle("list",state.view==="list");
  $("grid-view").classList.toggle("selected",state.view==="grid");$("list-view").classList.toggle("selected",state.view==="list");
  for(const p of list){
   const card=document.createElement("article");card.className="photo-card";card.dataset.path=p.path;
   const b=document.createElement("button");b.className="open-photo";b.onclick=()=>openViewer(p.path);
-  const img=document.createElement("img");img.src=p.url;img.alt=p.name;img.loading="lazy";
+  const img=fvTile(p);
   const info=document.createElement("span");info.className="photo-info";
   const name=document.createElement("strong");name.textContent=p.name;
   const date=document.createElement("small");date.textContent=dateLabel(p.date);info.append(name,date);b.append(img,info);
@@ -952,7 +1032,7 @@ function render(){
  $("empty-title").textContent=!open?"Your library is locked":$("search").value?"No matching photos":fav?"No favorites yet":"Your library is ready";
  $("empty-text").textContent=!open?"Unlock your vault to see your saved photos here.":$("search").value?"Try a different search.":fav?"Mark a photo with the heart to see it here.":"Upload your first photos, or drag and drop them anywhere.";
  $("empty-action").hidden=open&&(fav||!!$("search").value);
- $("empty-action").innerHTML=(open?"Upload photos":"Unlock vault")+icon("arrow");
+ $("empty-action").innerHTML=(open?"Upload files":"Unlock vault")+icon("arrow");
 }
 function uploadPrompt(){if(!state.key){unlockPrompt();return}$("files").click()}
 $("hero-action").onclick=uploadPrompt;$("upload-top").onclick=uploadPrompt;$("empty-action").onclick=uploadPrompt;
@@ -983,21 +1063,24 @@ async function uploadFiles(files){
  if(!state.key){unlockPrompt();return}
  if(uploading)return;
  if(!state.token){const selected=[...files];requireWrite(()=>uploadFiles(selected));return}
- const allowed=new Set(["image/jpeg","image/png","image/webp","image/gif","image/avif","image/bmp"]);
- const valid=[...files].filter(f=>allowed.has(f.type)&&f.size<=20*1024*1024);
- if(valid.length!==files.length)toast("Skipped unsupported images or files larger than 20 MiB.");
- if(!valid.length)return;
+ const valid=[...files].filter(f=>f.size<=95*1024*1024);
+ const skipped=files.length-valid.length;
+ if(!valid.length){toast("Files over 95 MiB cannot be uploaded. Choose smaller files.");return}
+ if(skipped)toast(skipped+" file(s) over 95 MiB will be skipped.");
  uploading=true;$("upload-top").disabled=true;let count=0;
  try{
   for(const f of valid){
    toast("Uploading "+(count+1)+" of "+valid.length+"…");
    const path=vault+"/"+crypto.randomUUID()+".bin";
-   const bytes=await seal(state.key,await pack(f));
-   const response=await put(path,bytes,"Add encrypted photo");const data=await response.json();
-   const p=unpack(await pack(f));state.photos.push({...p,path,sha:data.content.sha});count++;
+   const packed=await pack(f);
+   try{
+    const bytes=await seal(state.key,packed);
+    const response=await put(path,bytes,"Add encrypted file");const data=await response.json();
+    const p=unpack(packed);state.photos.push({...p,path,sha:data.content.sha});count++;
+   }finally{packed.fill(0)}
    render();
   }
-  toast(count+" photo"+(count===1?"":"s")+" saved to GitHub.");
+  toast(count+" file"+(count===1?"":"s")+" saved to GitHub."+(skipped?" "+skipped+" skipped (over 95 MiB).":""));
  }catch(err){toast(count+" saved. "+err.message)}
  finally{uploading=false;$("upload-top").disabled=false;$("files").value=""}
 }
@@ -1011,7 +1094,7 @@ function openViewer(path){state.selected=path;updateViewer();showDialog("viewer"
 function updateViewer(){
  const p=state.photos.find(p=>p.path===state.selected);if(!p)return;
  $("viewer-name").textContent=p.name;$("viewer-date").textContent=dateLabel(p.date);
- $("viewer-img").src=p.url;$("viewer-img").alt=p.name;
+ fvShowFile(p);
    $("viewer-fav").classList.toggle("fv-favorited",state.favorites.has(p.path));
   $("viewer-fav").setAttribute("aria-label",state.favorites.has(p.path)?"Remove favorite":"Favorite");
   $("viewer-fav").title=state.favorites.has(p.path)?"Remove favorite":"Favorite";
@@ -1075,13 +1158,13 @@ render();
       for(const [name,photos] of albumGroups()){
         if(!name.toLowerCase().includes(q))continue;
         const b=document.createElement("button");b.className="album-tile";
-        const img=document.createElement("img");img.src=photos[0].url;img.alt="";
+        const img=fvTile(photos[0],true);
         const title=document.createElement("strong");title.textContent=name;
         const sub=document.createElement("small");sub.textContent=photos.length+" photos";
         b.append(img,title,sub);b.onclick=()=>{albumName=name;state.section="album";$("search").value="";render()};gallery.append(b);count++;
       }
       $("empty").hidden=count>0;
-      if(state.key&&count===0){$("empty-title").textContent="No albums yet";$("empty-text").textContent="Upload photos and choose New album to create one."}
+      if(state.key&&count===0){$("empty-title").textContent="No albums yet";$("empty-text").textContent="Upload files and choose New album to create one."}
       return;
     }
     gallery.className="gallery"+(state.view==="list"?" list":"");
@@ -1098,7 +1181,7 @@ render();
       for(const p of photos){
         const card=document.createElement("article");card.className="photo-card";card.dataset.path=p.path;
         const b=document.createElement("button");b.className="open-photo";b.onclick=()=>openViewer(p.path);
-        const img=document.createElement("img");img.src=p.url;img.alt=p.name;img.loading="lazy";
+        const img=fvTile(p);
         const info=document.createElement("span");info.className="photo-info";info.textContent=p.name;b.append(img,info);
         const fav=document.createElement("button");fav.className="fav-button"+(state.favorites.has(p.path)?" on":"");fav.innerHTML=icon("heart");fav.setAttribute("aria-label","Toggle favorite");fav.onclick=()=>toggleFavorite(p.path);
         card.append(b,fav);grid.append(card);
@@ -1212,6 +1295,7 @@ render();
   viewer.addEventListener("close",()=>{reset();closePanels();lastPath=null});
   window.addEventListener("resize",()=>{constrain(target);draw()});
   stage.addEventListener("wheel",e=>{
+    if(viewer.classList.contains("fv-other"))return;
     e.preventDefault();
     const unit=e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1;
     zoomAt(target.z*Math.exp(-clamp(e.deltaY*unit,-120,120)*.0025),e.clientX,e.clientY);
@@ -1224,7 +1308,7 @@ render();
     return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)};
   }
   stage.addEventListener("pointerdown",e=>{
-    if(e.target.closest("button")||e.button!==0)return;
+    if(e.target.closest("button,video,audio,.fv-file-preview")||viewer.classList.contains("fv-other")||e.button!==0)return;
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     stage.setPointerCapture(e.pointerId);
     if(pointers.size===1)drag={id:e.pointerId,x:e.clientX,y:e.clientY,px:target.x,py:target.y};
@@ -1877,11 +1961,11 @@ render();
  panels.observe(options,{attributes:true,attributeFilter:["hidden"]});
  panels.observe(details,{attributes:true,attributeFilter:["hidden"]});
  viewer.addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&Date.now()-lastShown>150)show()});
- viewer.addEventListener("pointerdown",e=>{if(e.target.closest("button"))show()});
+ viewer.addEventListener("pointerdown",e=>{if(e.target.closest("button")||viewer.classList.contains("fv-other"))show()});
  viewer.addEventListener("keydown",show);
  viewer.addEventListener("focusin",show);
  stage.addEventListener("pointerdown",e=>{
-  if(e.pointerType!=="touch"||e.target.closest("button"))return;
+  if(e.pointerType!=="touch"||e.target.closest("button,video,audio,.fv-file-preview"))return;
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(touches.size>1)multi=true;
  },true);
