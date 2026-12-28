@@ -46,6 +46,8 @@ dialog .remember-option{display:flex;align-items:center;gap:9px;margin:14px 0 5p
 #viewer .viewer-actions button{font-size:13px;padding:8px 12px}
 @media(max-width:680px){.date-grid{grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:3px}.date-grid .fav-button{opacity:1;width:25px;height:25px;top:4px;right:4px}.album-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar nav{overflow-x:auto}}
 
+.password-action{padding:8px 12px;font-size:12px}#password-progress{font-size:13px;color:var(--muted);margin-top:10px}#password-progress:empty{display:none}
+@media(max-width:680px){.top-actions{gap:5px}.password-action{font-size:11px;padding:7px 8px}.crumb{gap:5px}}
 </style>
 </head>
 <body>
@@ -65,7 +67,7 @@ dialog .remember-option{display:flex;align-items:center;gap:9px;margin:14px 0 5p
 <main>
   <header class="topbar">
     <div class="crumb"><span data-icon="folder"></span><span>Workspace</span><span class="slash">/</span><strong id="crumb-current">Photos</strong></div>
-    <div class="top-actions"><span class="status" id="status"><i></i>Locked</span><button class="icon-button" id="top-lock" title="Unlock vault" aria-label="Unlock vault"><span data-icon="lock"></span></button></div>
+    <div class="top-actions"><button class="secondary password-action" id="change-vault-password" hidden>Change password</button><span class="status" id="status"><i></i>Locked</span><button class="icon-button" id="top-lock" title="Unlock vault" aria-label="Unlock vault"><span data-icon="lock"></span></button></div>
   </header>
   <div class="content">
     <div class="page-heading"><div><div class="eyebrow">YOUR WORKSPACE</div><h1 id="page-title">Photos</h1><p id="page-subtitle">Your personal photo library, all in one place.</p></div>
@@ -129,6 +131,15 @@ dialog .remember-option{display:flex;align-items:center;gap:9px;margin:14px 0 5p
   <button class="primary full" type="submit">Continue</button>
 </form></dialog>
 <dialog id="album-dialog"><form id="album-form"><h2>Choose an album</h2><p>Choose a collection or create a new one.</p><label>Album<select id="album-select"></select></label><label id="album-new-wrap" hidden>Album name<input id="album-new" maxlength="80" placeholder="Album name"></label><div class="error" id="album-error"></div><div class="viewer-actions"><button type="button" class="secondary" data-close="album-dialog">Cancel</button><button class="primary" type="submit">Continue</button></div></form></dialog>
+<dialog id="password-change-dialog"><form id="password-change-form">
+ <h2>Change vault password</h2>
+ <p>All current photos will be encrypted again. Git history may retain older copies accessible with the old password. Keep a backup and choose a long, unique password.</p>
+ <label>Current vault password<input id="old-vault-password" type="password" required autocomplete="current-password"></label>
+ <label>New vault password<input id="new-vault-password" type="password" required minlength="6" autocomplete="new-password"></label>
+ <label>Confirm new password<input id="repeat-vault-password" type="password" required minlength="6" autocomplete="new-password"></label>
+ <div id="password-progress" role="status"></div><div class="error" id="password-error" role="alert"></div>
+ <div class="viewer-actions"><button type="button" class="secondary" id="password-cancel">Cancel</button><button class="primary" type="submit" id="password-save">Change password</button></div>
+</form></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
@@ -581,6 +592,93 @@ render();
   document.addEventListener("keydown",e=>{if(!$("viewer").open)return;if(e.key==="+"||e.key==="=")setZoom(zoom+.5);if(e.key==="-")setZoom(zoom-.5);if(e.key==="0")reset()});
   $("fullscreen").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast("Full screen is unavailable in this browser.")}catch{toast("Full screen is unavailable in this browser.")}};
   document.addEventListener("fullscreenchange",()=>{$("fullscreen").textContent=document.fullscreenElement?"Exit full screen":"Full screen";paint()});
+})();
+</script>
+<script>
+(function(){
+ let busy=false;
+ const refPath=()=>"/git/refs/heads/"+state.config.branch.split("/").map(encodeURIComponent).join("/");
+ const readRef=()=>"/git/ref/heads/"+state.config.branch.split("/").map(encodeURIComponent).join("/");
+ const json=async path=>(await request(endpoint(path))).json();
+ const post=async(path,body,method="POST")=>(await request(endpoint(path),{method,body:JSON.stringify(body)})).json();
+ const progress=s=>{$("password-progress").textContent=s};
+ const clear=()=>{$("old-vault-password").value="";$("new-vault-password").value="";$("repeat-vault-password").value="";$("password-error").textContent="";progress("")};
+ $("change-vault-password").onclick=()=>{if(state.key&&!uploading)requireWrite(()=>{clear();showDialog("password-change-dialog")})};
+ $("password-cancel").onclick=()=>{if(!busy)$("password-change-dialog").close()};
+ $("password-change-dialog").addEventListener("cancel",e=>{if(busy)e.preventDefault()});
+ $("password-change-dialog").addEventListener("close",clear);
+ const previousRender=render;
+ render=function(){previousRender();$("change-vault-password").hidden=!state.key};
+ $("password-change-form").onsubmit=async e=>{
+  e.preventDefault();if(busy||uploading||!state.key||!state.token)return;
+  const oldPass=$("old-vault-password").value,newPass=$("new-vault-password").value,repeat=$("repeat-vault-password").value;
+  const error=$("password-error");error.textContent="";
+  if(newPass.length<6){error.textContent="Use at least six characters. A long, unique password is safer.";return}
+  if(newPass!==repeat||newPass===oldPass){error.textContent="New passwords must match and differ from the old password.";return}
+  busy=true;uploading=true;$("password-save").disabled=true;$("password-cancel").disabled=true;
+  let attempted=false,commitSha="",baseSha="",newKey,updates=new Map(),published=false,uncertain=false,warning="";
+  try{
+   progress("Checking the current vault…");
+   const ref=await json(readRef());baseSha=ref.object.sha;
+   const commit=await json("/git/commits/"+baseSha);
+   const tree=await json("/git/trees/"+commit.tree.sha+"?recursive=1");
+   if(tree.truncated)throw Error("Repository listing is too large to verify safely.");
+   const files=tree.tree.filter(x=>x.type==="blob"&&/^vault-v1\/[a-f0-9-]+\.bin$/.test(x.path));
+   const manifest=tree.tree.find(x=>x.path===vault+"/manifest.json"&&x.type==="blob");
+   if(!manifest||files.length!==state.photos.length||files.some(f=>!state.photos.some(p=>p.path===f.path&&p.sha===f.sha)))
+    throw Error("The vault changed since it was opened. Lock and unlock again before changing the password.");
+   const raw=await request(endpoint("/contents/"+vault+"/manifest.json?ref="+baseSha),{headers:{Accept:"application/vnd.github.raw+json"}});
+   const oldManifest=await raw.json();
+   if(oldManifest.version!==1||oldManifest.iterations!==600000)throw Error("Unsupported vault format.");
+   const oldKey=await derive(oldPass,un64(oldManifest.salt),oldManifest.iterations);
+   let check="";try{check=dec.decode(await openBytes(oldKey,un64(oldManifest.check)))}catch{}
+   if(check!=="FrameVault verification v1")throw Error("Current vault password is incorrect.");
+   const salt=random(16),iterations=600000;
+   newKey=await derive(newPass,salt,iterations);
+   const checkBytes=await seal(newKey,enc.encode("FrameVault verification v1"));
+   const manifestBytes=enc.encode(JSON.stringify({version:1,salt:b64(salt),iterations,check:b64(checkBytes)}));
+   const entries=[];
+   async function addBlob(path,bytes){
+    const blob=await post("/git/blobs",{content:b64(bytes),encoding:"base64"});
+    entries.push({path,mode:"100644",type:"blob",sha:blob.sha});updates.set(path,blob.sha);
+   }
+   await addBlob(vault+"/manifest.json",manifestBytes);
+   for(let i=0;i<state.photos.length;i++){
+    const p=state.photos[i];progress("Encrypting photo "+(i+1)+" of "+state.photos.length+"…");
+    const meta={name:p.name,type:p.type,date:p.date};if(p.album)meta.album=p.album;
+    const header=enc.encode(JSON.stringify(meta)),data=new Uint8Array(await p.blob.arrayBuffer()),packed=new Uint8Array(4+header.length+data.length);
+    new DataView(packed.buffer).setUint32(0,header.length);packed.set(header,4);packed.set(data,4+header.length);
+    await addBlob(p.path,await seal(newKey,packed));
+    if(i<state.photos.length-1)await new Promise(r=>setTimeout(r,1100));
+   }
+   progress("Preparing a single GitHub commit…");
+   const newTree=await post("/git/trees",{base_tree:commit.tree.sha,tree:entries});
+   const newCommit=await post("/git/commits",{message:"Change encrypted vault password",tree:newTree.sha,parents:[baseSha]});
+   commitSha=newCommit.sha;attempted=true;
+   await post(refPath(),{sha:commitSha,force:false},"PATCH");published=true;
+  }catch(err){
+   if(attempted&&commitSha){
+    try{const ref=await json(readRef());published=ref.object.sha===commitSha;uncertain=!published&&ref.object.sha!==baseSha}
+    catch{uncertain=true}
+   }
+   if(!published){
+    if(uncertain){
+     busy=false;uploading=false;$("password-change-dialog").close();lockVault(false);
+     toast("Could not verify the update. Reconnect and try the new password, then the old one if needed.");
+    }else error.textContent=err.message+" No vault update was published.";
+    return;
+   }
+  }finally{
+   busy=false;uploading=false;$("password-save").disabled=false;$("password-cancel").disabled=false;
+  }
+  if(published){
+   state.key=newKey;for(const p of state.photos)p.sha=updates.get(p.path)||p.sha;
+   if(savedTokenRecord()){
+    try{await rememberToken(newPass,state.token)}catch{try{forgetSavedToken()}catch{}warning=" Saved token removed; enter it again next time."}
+   }
+   $("password-change-dialog").close();render();toast("Vault password changed."+warning);
+  }
+ };
 })();
 </script>
 </body></html>
