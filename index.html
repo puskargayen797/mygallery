@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7f7f4">
 <title>FrameVault — Private photo library</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTUiIGZpbGw9IiMxNzNjNDMiLz48cGF0aCBkPSJNMjQgOGM4IDAgMTQgNiAxNCAxNEgyNHoiIGZpbGw9IiNmNmIzNzciLz48cGF0aCBkPSJNNDAgMjRjMCA4LTYgMTQtMTQgMTRWMjR6IiBmaWxsPSIjYjBkOWNhIi8+PHBhdGggZD0iTTI0IDQwYy04IDAtMTQtNi0xNC0xNGgxNHoiIGZpbGw9IiM4ZGE5ZGQiLz48cGF0aCBkPSJNOCAyNGMwLTggNi0xNCAxNC0xNHYxNHoiIGZpbGw9IiNmN2Q3OGQiLz48Y2lyY2xlIGN4PSIyNCIgY3k9IjI0IiByPSI0IiBmaWxsPSIjZmZmIi8+PC9zdmc+DQo=" type="image/svg+xml">
@@ -65,6 +65,176 @@ dialog .remember-option{display:flex;align-items:center;gap:9px;margin:14px 0 5p
 @media(hover:none){.photo-more{opacity:1;width:26px;height:26px;top:4px;left:4px;font-size:10px}}
 @media(max-width:680px){.photo-menu{position:fixed;top:auto;bottom:0;margin:0;width:100%;max-width:none;border-radius:20px 20px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}.selection-bar{top:4px;gap:5px}.selection-bar button{padding:7px;font-size:12px}}
 .sync-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;margin:0 0 16px;border:1px solid #cadbce;border-radius:12px;background:#e7f0e7;color:#35584b;font-size:13px}.sync-banner button{font-size:12px;padding:7px 10px}</style>
+<style>
+
+/* Responsive layout */
+html{width:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{width:100%;min-width:0;overflow-x:clip}
+main,.content,.library,.gallery,.date-group,.date-grid,.page-heading>div,.library-header>div{min-width:0}
+button,input,select{max-width:100%}
+img{max-width:100%}
+.sidebar{width:clamp(204px,17vw,248px)}
+.content{width:100%;max-width:1640px;padding-inline:clamp(24px,3.5vw,64px)}
+.topbar{padding-inline:clamp(24px,3.5vw,64px);gap:12px}
+.top-actions,.crumb{min-width:0}
+.crumb strong,.page-heading h1{overflow-wrap:anywhere}
+.page-heading>div{flex:1}
+.page-heading .primary{flex:none}
+.library-header{gap:12px}
+.view-controls{min-width:0}
+.search{min-width:0}
+.search input{min-width:0}
+.date-grid{grid-template-columns:repeat(auto-fill,minmax(clamp(115px,11vw,174px),1fr));gap:6px}
+.date-grid .photo-card{min-width:0}
+.date-grid .open-photo img{width:100%;aspect-ratio:1;object-fit:cover}
+.album-grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}
+.album-tile{min-width:0;overflow-wrap:anywhere}
+.hero-copy{position:relative;z-index:1}
+.hero{min-width:0}
+.sync-banner{flex-wrap:wrap}
+.sync-banner span{min-width:0;overflow-wrap:anywhere}
+.selection-bar{max-width:100%}
+dialog:not(#viewer){
+ width:min(440px,calc(100vw - 24px));
+ max-width:calc(100vw - 24px);
+ max-height:calc(100vh - 24px);
+ max-height:calc(100dvh - 24px);
+ overflow:auto;overscroll-behavior:contain;
+}
+dialog label,dialog p,dialog h2,dialog small{overflow-wrap:anywhere}
+#viewer{max-width:none;max-height:none;box-sizing:border-box}
+#viewer .viewer-image{min-height:0;min-width:0}
+#viewer .viewer-head,#viewer .viewer-tools,#viewer .viewer-actions{min-width:0}
+#viewer .viewer-actions{flex-wrap:wrap}
+#viewer .viewer-head{padding-top:max(12px,env(safe-area-inset-top))}
+#viewer .viewer-actions{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+@media(min-width:961px) and (max-width:1200px){
+ .sidebar{width:195px;padding-inline:10px}
+ .brand{font-size:20px;margin-inline:5px}
+ .content,.topbar{padding-inline:24px}
+ .hero-copy{max-width:62%}
+ .date-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+}
+@media(max-width:960px){
+ body{display:block}
+ .sidebar{
+  position:relative;top:auto;width:100%;height:auto;min-height:0;
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;gap:12px;padding:10px 22px;
+  border-right:0;border-bottom:1px solid var(--line)
+ }
+ .brand{grid-column:1;grid-row:1;margin:0;font-size:21px;white-space:nowrap}
+ .brand img{width:37px;height:37px}
+ .side-label,.side-note{display:none}
+ .sidebar nav{grid-column:2;grid-row:1;display:flex;justify-content:center;gap:4px;min-width:0}
+ .sidebar nav .nav{width:auto;white-space:nowrap;margin:0;padding:10px 12px;gap:7px}
+ .side-bottom{grid-column:3;grid-row:1;margin:0}
+ .side-bottom .nav{width:auto;margin:0;padding:10px 12px}
+ .topbar{height:52px;padding-inline:22px}
+ .content{padding:26px 22px 20px}
+ .page-heading{margin-bottom:20px}
+ .page-heading h1{font-size:clamp(32px,5vw,42px);letter-spacing:-1.7px}
+ .hero{min-height:245px}
+ .hero-copy{max-width:60%;padding:24px}
+ .hero-art{left:32%;opacity:1}
+ .hero h2{font-size:clamp(28px,4.7vw,38px)}
+ .library{margin-top:25px}
+ .date-grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:5px}
+ .album-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+ .selection-bar{top:6px}
+}
+@media(max-width:680px){
+ .sidebar{grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;padding:9px 14px 7px}
+ .brand{grid-column:1;grid-row:1;font-size:20px;gap:8px}
+ .brand img{width:34px;height:34px}
+ .side-bottom{grid-column:2;grid-row:1}
+ .side-bottom .nav{font-size:0;gap:0;width:38px;height:38px;padding:8px;justify-content:center}
+ .sidebar nav{grid-column:1 / -1;grid-row:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .sidebar nav .nav{justify-content:center;gap:5px;padding:9px 3px;font-size:12px;min-width:0}
+ .sidebar nav .nav svg{width:16px;height:16px;flex:none}
+ .topbar{height:auto;min-height:45px;padding:6px 14px}
+ .crumb{gap:5px;font-size:12px}
+ .crumb>span{display:none}
+ .top-actions{gap:6px}
+ .status{padding:6px 9px;font-size:11px}
+ .icon-button{width:34px;height:34px;flex:none}
+ .password-action{font-size:11px;padding:7px 8px}
+ .content{padding:20px 14px max(16px,env(safe-area-inset-bottom))}
+ .page-heading{align-items:flex-end;gap:9px;margin-bottom:17px}
+ .page-heading h1{font-size:32px;line-height:1.12;margin:5px 0;letter-spacing:-1.5px}
+ .page-heading p{font-size:13px;line-height:1.4}
+ .page-heading .primary{font-size:12px;padding:10px 11px;gap:5px;min-height:40px}
+ .page-heading .primary svg{width:16px;height:16px}
+ .hero{border-radius:16px;min-height:0}
+ .hero-copy{max-width:72%;padding:18px}
+ .hero h2{font-size:27px;letter-spacing:-1.1px;margin:10px 0 7px}
+ .hero p{font-size:12px;line-height:1.45;margin-bottom:12px}
+ .hero-tag{font-size:9px;letter-spacing:1px;padding:4px 7px}
+ .hero-button{font-size:12px;padding:9px 11px}
+ .hero-art{left:22%;opacity:.82}
+ .library{margin-top:22px}
+ .library-header{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:14px}
+ .library h2{font-size:21px;line-height:1.2}
+ .view-controls{width:100%;justify-content:space-between;gap:7px}
+ .search{flex:1;height:38px;padding-inline:9px}
+ .search input{width:100%;font-size:14px}
+ .view-switch{flex:none}
+ .view-switch button{width:30px;height:30px}
+ .date-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .date-group{margin-bottom:18px}
+ .date-group h3{font-size:14px;margin-bottom:7px}
+ .date-grid .photo-card{border-radius:5px}
+ .album-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 9px}
+ .album-tile img{border-radius:9px}
+ .empty{min-height:155px;padding:18px}
+ .selection-bar{gap:5px;padding:8px}
+ .selection-bar strong{width:100%;font-size:13px}
+ .selection-bar button{flex:1;padding:7px 5px;font-size:12px;min-height:36px}
+ .sync-banner{padding:9px 10px;font-size:12px}
+ dialog:not(#viewer){padding:19px;border-radius:16px}
+ dialog input:not([type=checkbox]),dialog select{font-size:16px}
+ .photo-menu{width:100%!important;max-width:100%!important;border-radius:18px 18px 0 0!important}
+ .photo-menu-options button{min-height:42px}
+ #viewer .viewer-head{padding-inline:12px}
+ #viewer .viewer-actions{gap:5px;padding-inline:7px}
+ #viewer .viewer-actions button{font-size:12px;padding:7px 9px;min-height:34px}
+ #viewer .viewer-tools{padding:6px;gap:6px}
+ #viewer .viewer-tools button{height:32px;min-width:32px;padding:0 8px;font-size:12px}
+ #viewer-name{max-width:75vw}
+ .toast{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:none;font-size:13px}
+}
+@media(max-width:420px){
+ .hero{display:block}
+ .hero-copy{max-width:none;padding:18px 17px 115px}
+ .hero-art{left:0;right:0;top:auto;bottom:0;height:135px;opacity:1;background-position:center 56%}
+ .hero:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(to bottom,#173c43 0%,#173c43 54%,#173c43b3 65%,transparent 83%)}
+ .hero h2{font-size:25px}
+ .page-heading .primary{padding:9px 8px;font-size:11px}
+ .crumb{display:none}
+ .topbar{justify-content:flex-end}
+}
+@media(min-width:681px) and (max-width:960px){
+ .date-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+ .library-header{flex-wrap:wrap}
+}
+@media(max-height:520px) and (min-width:600px){
+ #viewer[open]{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+ #viewer .viewer-head{grid-column:1 / -1;grid-row:1;padding:5px 12px}
+ #viewer .viewer-image{grid-column:1 / -1;grid-row:2}
+ #viewer .viewer-tools{grid-column:1;grid-row:3;padding:5px;gap:4px}
+ #viewer .viewer-actions{grid-column:2;grid-row:3;padding:5px;gap:4px;justify-content:flex-end}
+ #viewer .viewer-tools button,#viewer .viewer-actions button{font-size:11px;padding:5px 7px;height:30px;min-width:0}
+ #viewer #zoom-level{min-width:35px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
+
+@media(min-width:681px) and (max-width:800px){.side-bottom .nav{font-size:0;gap:0;width:40px;height:40px;padding:8px;justify-content:center}}
+@media(max-width:680px){.sidebar nav .nav{min-height:42px}.side-bottom .nav{width:42px;height:42px}.hero:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,#173c43 0%,#173c43de 42%,transparent 85%)}#viewer .viewer-tools button{height:38px;min-width:38px}}
+@media(max-width:420px){.hero:before{background:linear-gradient(to bottom,#173c43 0%,#173c43 54%,#173c43b3 65%,transparent 83%)}}
+html:has(dialog[open]){overflow:hidden}
+</style>
 </head>
 <body>
 <aside class="sidebar">
@@ -76,7 +246,7 @@ dialog .remember-option{display:flex;align-items:center;gap:9px;margin:14px 0 5p
     <button class="nav" id="nav-fav"><span data-icon="heart"></span>Favorites</button>
   </nav>
   <div class="side-bottom">
-    <button class="nav" id="settings"><span data-icon="settings"></span>Repository settings</button>
+    <button class="nav" id="settings" title="Repository settings" aria-label="Repository settings"><span data-icon="settings"></span>Repository settings</button>
     <div class="side-note"><span data-icon="shield"></span><div><strong>Private by design</strong><small>Encrypted in your browser</small></div></div>
   </div>
 </aside>
