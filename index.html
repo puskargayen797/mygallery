@@ -459,6 +459,73 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 }
 
 </style>
+<style>
+/* Photo viewer */
+#viewer[open]{display:flex;flex-direction:column;background:#050b16;color:#e5eeff}
+#viewer [hidden]{display:none!important}
+#viewer .viewer-head{
+ display:flex;align-items:center;gap:12px;flex:none;
+ padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));
+ padding-top:max(12px,env(safe-area-inset-top));
+ background:#101d32;border-bottom:1px solid #233753
+}
+#viewer .fv-title{flex:1;min-width:0}
+#viewer-name{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#viewer-date{display:block;color:#9fb3d0;font-size:12px;margin-top:3px}
+#viewer .fv-head-actions{display:flex;align-items:center;gap:3px;flex:none}
+#viewer button.fv-icon,#viewer .viewer-arrow{
+ display:inline-flex;align-items:center;justify-content:center;flex:none;
+ width:42px;height:42px;min-width:42px;padding:0;border:0;border-radius:50%;
+ background:transparent;color:#d9e7fc;box-shadow:none;cursor:pointer
+}
+#viewer button.fv-icon:hover,#viewer .viewer-arrow:hover{background:#ffffff1b}
+#viewer button.fv-icon:focus-visible,#viewer .viewer-arrow:focus-visible{outline:2px solid #87b9ff;outline-offset:2px}
+#viewer svg{display:block;width:23px;height:23px;pointer-events:none}
+#viewer .fv-favorited{color:#ff8eaa!important}
+#viewer .fv-favorited svg{fill:#ff8eaa}
+#viewer .viewer-image{
+ flex:1 1 0;min-height:0;min-width:0;position:relative;overflow:hidden;
+ background:#050b16;touch-action:none;cursor:default
+}
+#viewer .viewer-image.zoomed{cursor:grab}
+#viewer .viewer-image.zoomed:active{cursor:grabbing}
+#viewer #viewer-img{will-change:transform;transform-origin:center;user-select:none}
+#viewer .viewer-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;background:#14233cbd}
+#viewer .viewer-tools{
+ display:flex;align-items:center;justify-content:center;gap:8px;flex:none;
+ padding:7px 12px max(9px,env(safe-area-inset-bottom));background:#101d32;
+ border-top:1px solid #233753
+}
+#viewer .viewer-tools button:disabled{opacity:.35;cursor:default}
+#viewer #zoom-level{font-size:13px;font-variant-numeric:tabular-nums;color:#b8cbe5;min-width:48px}
+#viewer .fv-options,#viewer .fv-details{
+ position:absolute;z-index:4;right:14px;top:68px;
+ border:1px solid #344d6f;border-radius:15px;background:#14243b;
+ box-shadow:0 14px 40px #0008;color:#e5eeff
+}
+#viewer .fv-options{padding:6px;min-width:190px}
+#viewer .fv-options button{
+ display:flex;align-items:center;gap:13px;width:100%;padding:11px 13px;
+ background:transparent;color:inherit;border:0;border-radius:9px;text-align:left;font-size:14px
+}
+#viewer .fv-options button:hover{background:#243b5c}
+#viewer #delete{color:#ff9caf}
+#viewer .fv-details{width:min(330px,calc(100% - 28px));padding:16px;max-height:calc(100% - 85px);overflow:auto}
+#viewer .fv-details-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#viewer .fv-details dl{margin:8px 0 0}
+#viewer .fv-details dt{font-size:12px;color:#9fb3d0;margin-top:12px}
+#viewer .fv-details dd{margin:3px 0 0;font-size:14px;overflow-wrap:anywhere}
+@media(max-width:540px){
+ #viewer .viewer-head{gap:5px;padding-inline:7px}
+ #viewer button.fv-icon,#viewer .viewer-arrow{width:36px;height:36px;min-width:36px}
+ #viewer .fv-head-actions{gap:0}
+ #viewer svg{width:21px;height:21px}
+ #viewer-name{font-size:14px}
+ #viewer-date{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){#viewer #viewer-img{will-change:auto}}
+
+</style>
 </head>
 <body>
 <aside class="sidebar">
@@ -533,11 +600,37 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
   <button class="primary full" id="unlock-submit" type="submit">Unlock vault</button>
   <button type="button" class="text-button" id="change-repo">Change repository</button>
 </form></dialog>
-<dialog id="viewer"><div class="viewer-head"><div><strong id="viewer-name"></strong><small id="viewer-date"></small></div><button class="close" data-close="viewer" aria-label="Close">×</button></div>
-  <div class="viewer-image"><button class="viewer-arrow" id="prev" aria-label="Previous photo">‹</button><img id="viewer-img" alt=""><button class="viewer-arrow" id="next" aria-label="Next photo">›</button></div>
-<div class="viewer-tools"><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-level">100%</span><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit</button><button id="fullscreen">Full screen</button></div>
-  <div class="viewer-actions"><button class="secondary" id="viewer-fav">Favorite</button><button class="secondary" id="move-album">Move to album</button><button class="secondary" id="viewer-share">Share</button><button class="secondary" id="download">Download</button><button class="danger" id="delete">Delete</button></div>
-</dialog>
+ <dialog id="viewer" aria-label="Photo viewer">
+  <div class="viewer-head">
+    <button type="button" id="viewer-close" class="fv-icon" title="Close photo" aria-label="Close photo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <div class="fv-title"><strong id="viewer-name"></strong><small id="viewer-date"></small></div>
+    <div class="fv-head-actions">
+      <button type="button" id="viewer-fav" class="fv-icon" title="Favorite" aria-label="Favorite"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 8.8c0 4.4-8.8 10.5-8.8 10.5S3.2 13.2 3.2 8.8a4.7 4.7 0 0 1 8.8-2.3 4.7 4.7 0 0 1 8.8 2.3z"/></svg></button>
+      <button type="button" id="viewer-share" class="fv-icon" title="Share" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M5 13v7h14v-7"/></svg></button>
+      <button type="button" id="download" class="fv-icon" title="Download" aria-label="Download"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/></svg></button>
+      <button type="button" id="fullscreen" class="fv-icon" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>
+      <button type="button" id="fv-more" class="fv-icon" title="More options" aria-label="More options" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+    </div>
+  </div>
+  <div class="viewer-image">
+    <button class="viewer-arrow" id="prev" aria-label="Previous photo" title="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+    <img id="viewer-img" alt="" draggable="false">
+    <button class="viewer-arrow" id="next" aria-label="Next photo" title="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+  </div>
+  <div class="viewer-tools">
+    <button type="button" id="zoom-out" class="fv-icon" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><span id="zoom-level" aria-live="off">100%</span>
+    <button type="button" id="zoom-in" class="fv-icon" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="zoom-fit" class="fv-icon" title="Fit image" aria-label="Fit image"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button>
+  </div>
+  <div id="fv-options" class="fv-options" hidden>
+    <button type="button" id="fv-info"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v1"/></svg><span>File info</span></button>
+    <button type="button" id="move-album"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3z"/></svg><span>Move to album</span></button>
+    <button type="button" id="delete"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg><span>Delete</span></button>
+  </div>
+  <section id="fv-details" class="fv-details" aria-label="File info" hidden>
+    <div class="fv-details-head"><strong>File info</strong><button type="button" id="fv-details-close" class="fv-icon" title="Close file info" aria-label="Close file info"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <dl id="fv-fields"></dl>
+  </section>
+ </dialog>
 <dialog id="delete-dialog"><form id="delete-form"><h2>Delete this photo?</h2><p>This removes the current file from your repository. Git history may still retain earlier copies.</p><div class="viewer-actions"><button type="button" class="secondary" data-close="delete-dialog">Cancel</button><button type="submit" class="danger">Delete photo</button></div><div class="error" id="delete-error" role="alert"></div></form></dialog>
 <dialog id="write-dialog"><form id="write-form">
   <div class="dialog-head"><div class="dialog-icon"><span data-icon="shield"></span></div><button type="button" class="close" data-close="write-dialog" aria-label="Close">×</button></div>
@@ -879,7 +972,10 @@ function updateViewer(){
  const p=state.photos.find(p=>p.path===state.selected);if(!p)return;
  $("viewer-name").textContent=p.name;$("viewer-date").textContent=dateLabel(p.date);
  $("viewer-img").src=p.url;$("viewer-img").alt=p.name;
- $("viewer-fav").textContent=state.favorites.has(p.path)?"Remove favorite":"Favorite";
+   $("viewer-fav").classList.toggle("fv-favorited",state.favorites.has(p.path));
+  $("viewer-fav").setAttribute("aria-label",state.favorites.has(p.path)?"Remove favorite":"Favorite");
+  $("viewer-fav").title=state.favorites.has(p.path)?"Remove favorite":"Favorite";
+  $("viewer-fav").setAttribute("aria-pressed",String(state.favorites.has(p.path)));
 }
 function step(delta){const list=visible(),i=list.findIndex(p=>p.path===state.selected);if(list.length&&i>=0){state.selected=list[(i+delta+list.length)%list.length].path;updateViewer()}}
 $("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
@@ -1013,31 +1109,166 @@ render();
       }catch(err){toast(err.message)}finally{activeUploadAlbum="";uploading=false}
     });
   });
-  const stage=document.querySelector("#viewer .viewer-image"),img=$("viewer-img");
-  let zoom=1,px=0,py=0,gesture=null;
-  function paint(){
+  const stage=document.querySelector("#viewer .viewer-image"),img=$("viewer-img"),viewer=$("viewer");
+  let current={z:1,x:0,y:0},target={z:1,x:0,y:0},frame=0,last=0,lastPath=null;
+  const pointers=new Map();
+  let pinch=null,drag=null;
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  function constrain(s){
     const w=stage.clientWidth,h=stage.clientHeight;
-    const ratio=img.naturalWidth&&img.naturalHeight?Math.min(w/img.naturalWidth,h/img.naturalHeight):0;
-    const x=Math.max(0,(img.naturalWidth*ratio*zoom-w)/2),y=Math.max(0,(img.naturalHeight*ratio*zoom-h)/2);
-    px=Math.max(-x,Math.min(x,px));py=Math.max(-y,Math.min(y,py));
-    img.style.transform="translate("+px+"px,"+py+"px) scale("+zoom+")";
-    $("zoom-level").textContent=Math.round(zoom*100)+"%";$("zoom-out").disabled=zoom<=1;$("zoom-in").disabled=zoom>=5;
-    stage.classList.toggle("zoomed",zoom>1);
+    const fit=img.naturalWidth&&img.naturalHeight?Math.min(w/img.naturalWidth,h/img.naturalHeight):0;
+    const x=Math.max(0,(img.naturalWidth*fit*s.z-w)/2);
+    const y=Math.max(0,(img.naturalHeight*fit*s.z-h)/2);
+    s.x=clamp(s.x,-x,x);s.y=clamp(s.y,-y,y);return s;
   }
-  function setZoom(z){zoom=Math.max(1,Math.min(5,z));if(zoom===1){px=0;py=0}paint()}
-  function reset(){gesture=null;setZoom(1)}
-  updateViewer=function(){reset();originalUpdate()};
-  $("zoom-in").onclick=()=>setZoom(zoom+.5);$("zoom-out").onclick=()=>setZoom(zoom-.5);$("zoom-fit").onclick=reset;
-  img.addEventListener("load",paint);$("viewer").addEventListener("close",reset);window.addEventListener("resize",paint);
-  stage.addEventListener("wheel",e=>{e.preventDefault();setZoom(zoom+(e.deltaY<0?.25:-.25))},{passive:false});
-  stage.addEventListener("dblclick",e=>{if(!e.target.closest("button"))setZoom(zoom>1?1:2)});
-  stage.addEventListener("pointerdown",e=>{if(e.target.closest("button")||gesture)return;gesture={id:e.pointerId,x:e.clientX,y:e.clientY,px,py};stage.setPointerCapture(e.pointerId)});
-  stage.addEventListener("pointermove",e=>{if(!gesture||gesture.id!==e.pointerId||zoom===1)return;px=gesture.px+e.clientX-gesture.x;py=gesture.py+e.clientY-gesture.y;paint()});
-  stage.addEventListener("pointerup",e=>{if(!gesture||gesture.id!==e.pointerId)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;if(zoom===1&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1);gesture=null});
-  stage.addEventListener("pointercancel",()=>{gesture=null});
-  document.addEventListener("keydown",e=>{if(!$("viewer").open)return;if(e.key==="+"||e.key==="=")setZoom(zoom+.5);if(e.key==="-")setZoom(zoom-.5);if(e.key==="0")reset()});
-  $("fullscreen").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast("Full screen is unavailable in this browser.")}catch{toast("Full screen is unavailable in this browser.")}};
-  document.addEventListener("fullscreenchange",()=>{$("fullscreen").textContent=document.fullscreenElement?"Exit full screen":"Full screen";paint()});
+  function draw(){
+    constrain(current);
+    img.style.transform="translate3d("+current.x+"px,"+current.y+"px,0) scale("+current.z+")";
+    $("zoom-level").textContent=Math.round(target.z*100)+"%";
+    $("zoom-out").disabled=target.z<=1.001;$("zoom-in").disabled=target.z>=5;
+    stage.classList.toggle("zoomed",target.z>1.001);
+  }
+  function tick(t){
+    frame=0;
+    const dt=last?Math.min(48,t-last):16;last=t;
+    const a=reduced.matches?1:1-Math.exp(-dt/65);
+    for(const k of ["z","x","y"])current[k]+=(target[k]-current[k])*a;
+    const moving=Math.abs(target.z-current.z)>.001||Math.abs(target.x-current.x)>.15||Math.abs(target.y-current.y)>.15;
+    if(!moving){current={...target};last=0}
+    draw();
+    if(moving)frame=requestAnimationFrame(tick);
+  }
+  function animate(){
+    constrain(target);
+    if(!frame){last=0;frame=requestAnimationFrame(tick)}
+  }
+  function point(cx,cy){
+    const r=stage.getBoundingClientRect();
+    return {x:cx-r.left-r.width/2,y:cy-r.top-r.height/2};
+  }
+  function zoomAt(z,cx=null,cy=null){
+    const next=clamp(z,1,5),p=cx===null?{x:0,y:0}:point(cx,cy);
+    const ratio=next/target.z;
+    target={z:next,x:p.x-(p.x-target.x)*ratio,y:p.y-(p.y-target.y)*ratio};
+    if(next===1){target.x=0;target.y=0}animate();
+  }
+  function reset(){
+    if(frame)cancelAnimationFrame(frame);
+    frame=0;last=0;pointers.clear();pinch=null;drag=null;
+    current={z:1,x:0,y:0};target={...current};draw();
+  }
+  function closePanels(){
+    $("fv-options").hidden=true;$("fv-more").setAttribute("aria-expanded","false");$("fv-details").hidden=true;
+  }
+  updateViewer=function(){
+    if(lastPath!==state.selected){lastPath=state.selected;reset();closePanels()}
+    originalUpdate();
+  };
+  $("zoom-in").onclick=()=>zoomAt(target.z*1.35);
+  $("zoom-out").onclick=()=>zoomAt(target.z/1.35);
+  $("zoom-fit").onclick=()=>zoomAt(1);
+  img.addEventListener("load",()=>{constrain(target);draw()});
+  viewer.addEventListener("close",()=>{reset();closePanels();lastPath=null});
+  window.addEventListener("resize",()=>{constrain(target);draw()});
+  stage.addEventListener("wheel",e=>{
+    e.preventDefault();
+    const unit=e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1;
+    zoomAt(target.z*Math.exp(-clamp(e.deltaY*unit,-120,120)*.0025),e.clientX,e.clientY);
+  },{passive:false});
+  stage.addEventListener("dblclick",e=>{
+    if(!e.target.closest("button"))zoomAt(target.z>1.05?1:2,e.clientX,e.clientY);
+  });
+  function pinchData(){
+    const [a,b]=[...pointers.values()];
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)};
+  }
+  stage.addEventListener("pointerdown",e=>{
+    if(e.target.closest("button")||e.button!==0)return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    stage.setPointerCapture(e.pointerId);
+    if(pointers.size===1)drag={id:e.pointerId,x:e.clientX,y:e.clientY,px:target.x,py:target.y};
+    if(pointers.size===2){pinch={...pinchData(),z:target.z};drag=null}
+  });
+  stage.addEventListener("pointermove",e=>{
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2&&pinch){
+      const p=pinchData();if(pinch.d>0)zoomAt(pinch.z*p.d/pinch.d,p.x,p.y);
+      return;
+    }
+    if(drag&&drag.id===e.pointerId&&target.z>1){
+      target.x=drag.px+e.clientX-drag.x;target.y=drag.py+e.clientY-drag.y;animate();
+    }
+  });
+  function release(e,cancel=false){
+    if(!pointers.has(e.pointerId))return;
+    if(!cancel&&drag&&drag.id===e.pointerId&&target.z===1){
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1);
+    }
+    pointers.delete(e.pointerId);pinch=null;drag=null;
+    if(pointers.size===1){
+      const [id,p]=[...pointers.entries()][0];drag={id,x:p.x,y:p.y,px:target.x,py:target.y};
+    }
+  }
+  stage.addEventListener("pointerup",e=>release(e));
+  stage.addEventListener("pointercancel",e=>release(e,true));
+  document.addEventListener("keydown",e=>{
+    if(!viewer.open||e.target.closest("input,select,textarea"))return;
+    if(e.key==="Escape"&&(!$("fv-options").hidden||!$("fv-details").hidden)){
+      e.preventDefault();e.stopImmediatePropagation();closePanels();$("fv-more").focus();return;
+    }
+    if(e.key==="+"||e.key==="="){e.preventDefault();zoomAt(target.z*1.35)}
+    if(e.key==="-"){e.preventDefault();zoomAt(target.z/1.35)}
+    if(e.key==="0"){e.preventDefault();zoomAt(1)}
+  },true);
+  $("viewer-close").onclick=()=>viewer.close();
+  $("fv-more").onclick=()=>{
+    const show=$("fv-options").hidden;closePanels();$("fv-options").hidden=!show;
+    $("fv-more").setAttribute("aria-expanded",String(show));
+  };
+  function showInfo(){
+    const p=state.photos.find(x=>x.path===state.selected);if(!p)return;
+    const fields=$("fv-fields");fields.replaceChildren();
+    const size=p.blob.size;
+    const rows=[["Filename",p.name],["Date",new Date(p.date).toLocaleString()],
+      ["Type",p.type||p.blob.type||"Unknown"],["Size",size<1024?size+" B":size<1048576?(size/1024).toFixed(1)+" KB":(size/1048576).toFixed(2)+" MB"],
+      ["Dimensions",img.naturalWidth&&img.naturalHeight?img.naturalWidth+" × "+img.naturalHeight:"Unavailable"],
+      ["Album",p.album||"Camera roll"]];
+    for(const [label,value] of rows){
+      const dt=document.createElement("dt"),dd=document.createElement("dd");
+      dt.textContent=label;dd.textContent=value;fields.append(dt,dd);
+    }
+    closePanels();$("fv-details").hidden=false;$("fv-details-close").focus();
+  }
+  $("fv-info").onclick=showInfo;
+  $("fv-details-close").onclick=()=>{closePanels();$("fv-more").focus()};
+  $("move-album").addEventListener("click",closePanels);
+  $("delete").addEventListener("click",closePanels);
+  viewer.addEventListener("click",e=>{
+    if(!e.target.closest("#fv-options,#fv-more,#fv-details"))closePanels();
+  });
+  const fullButton=$("fullscreen"),fullIcon=fullButton.innerHTML;
+  fullButton.onclick=async()=>{
+    try{
+      if(document.fullscreenElement)await document.exitFullscreen();
+      else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
+      else toast("Full screen is unavailable in this browser.");
+    }catch{toast("Full screen is unavailable in this browser.")}
+  };
+  document.addEventListener("fullscreenchange",()=>{
+    const active=!!document.fullscreenElement;
+    if(active){
+      fullButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m13 5v-5h5"/></svg>';
+    }else fullButton.innerHTML=fullIcon;
+    fullButton.title=active?"Exit full screen":"Full screen";
+    fullButton.setAttribute("aria-label",fullButton.title);constrain(target);draw();
+  });
+  viewer.addEventListener("close",()=>{
+    if(document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{});
+  });
+
 })();
 </script>
 <script>
