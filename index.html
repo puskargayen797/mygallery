@@ -591,7 +591,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
   <label>Vault password<input id="password" type="password" required autocomplete="current-password" placeholder="Enter password"></label>
   <label id="unlock-token-wrap">GitHub access token <input id="unlock-token" type="password" autocomplete="off" placeholder="Optional for public reading"></label>
   <small id="unlock-token-help">Use a token with Contents write access to upload or delete photos.</small>
-  <small>This tab stays unlocked across refreshes and photo navigation until you lock it or close the tab. Use a trusted device.</small>
+  <small>This device stays unlocked for up to 24 hours, including new tabs and browser restarts. Lock the vault to end the session early. Use only on a trusted device.</small>
   <label class="remember-option"><input id="remember-token" type="checkbox"> Remember token on this device</label>
   <small>Optional. Encrypted with your vault password in this browser. Use only on a trusted device. Short passwords are easier to guess.</small>
   <button type="button" class="text-button" id="forget-token" hidden>Forget saved token</button>
@@ -660,7 +660,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  <div class="error" id="photo-delete-error" role="alert"></div>
  <div class="viewer-actions"><button type="button" class="secondary" id="photo-delete-cancel">Cancel</button><button class="danger" id="photo-delete-confirm" type="submit">Delete</button></div>
 </form></dialog>
-<dialog id="session-restore"><h2>Restoring your vault</h2><p>Checking your saved tab session…</p><button class="secondary full" id="session-cancel" type="button">Unlock manually</button></dialog>
+<dialog id="session-restore"><h2>Restoring your vault</h2><p>Checking your saved device session…</p><button class="secondary full" id="session-cancel" type="button">Unlock manually</button></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script>
 "use strict";
@@ -1485,110 +1485,162 @@ render();
 </script>
 <script>
 (function(){
- const storageKey="framevault.tab-session.v2",legacy=["framevault.tab-session.v1"];
- let restoring=false,cancelled=false,activeId="",channel=null,syncing=false,syncFailed=false,syncEpoch=0;
+ // Encrypted photo cache, retained across device sessions.
  (function(){
- const name="framevault-encrypted-photos-v1",prefix="framevault.photo-index.v1:";
- const fingerprint=()=>state.config?JSON.stringify([state.config.owner.toLowerCase(),state.config.repo.toLowerCase(),state.config.branch]):"";
- const indexKey=()=>prefix+fingerprint(),url=sha=>location.origin+"/.framevault-encrypted-cache/"+encodeURIComponent(sha);
- async function timed(address,opts={}){
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
-  try{
-   const response=await request(address,{...opts,signal:controller.signal});
-   const bytes=await response.arrayBuffer();
-   return new Response(bytes,{status:response.status,headers:response.headers});
-  }finally{clearTimeout(timer)}
- }
- async function openCache(){try{return typeof caches!=="undefined"?await caches.open(name):null}catch{return null}}
- async function clear(){
-  try{sessionStorage.removeItem(indexKey())}catch{}
-  try{if(typeof caches!=="undefined")await caches.delete(name)}catch{}
- }
- const valid=x=>x&&x.type==="blob"&&/^vault-v1\/[a-f0-9-]+\.bin$/.test(x.path)&&typeof x.sha==="string"&&/^[a-f0-9]{40,64}$/.test(x.sha);
- loadPhotos=async function(key,progress){
-  let entries,offline=false;
-  try{
-   const tree=await (await timed(endpoint("/git/trees/"+encodeURIComponent(state.config.branch)+"?recursive=1"))).json();
-   if(tree.truncated)throw Error("Repository listing is too large.");
-   entries=tree.tree.filter(valid);
-   try{sessionStorage.setItem(indexKey(),JSON.stringify(entries))}catch{}
-  }catch(err){
-   try{entries=JSON.parse(sessionStorage.getItem(indexKey())||"null")}catch{}
-   if(!Array.isArray(entries)||!entries.every(valid))throw err;
-   offline=true;
+  const name="framevault-encrypted-photos-v1",prefix="framevault.photo-index.v1:";
+  const fp=()=>state.config?JSON.stringify([state.config.owner.toLowerCase(),state.config.repo.toLowerCase(),state.config.branch]):"";
+  const indexKey=()=>prefix+fp(),url=sha=>location.origin+"/.framevault-encrypted-cache/"+encodeURIComponent(sha);
+  async function timed(address,opts={}){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
+   try{const response=await request(address,{...opts,signal:controller.signal});
+    const bytes=await response.arrayBuffer();return new Response(bytes,{status:response.status,headers:response.headers});
+   }finally{clearTimeout(timer)}
   }
-  const cache=await openCache(),photos=[];
-  let cursor=0,done=0,failure=null;
-  async function fetchPhoto(entry){
-   let bytes=null;
-   if(cache){
-    try{const hit=await cache.match(url(entry.sha));if(hit)bytes=new Uint8Array(await hit.arrayBuffer())}catch{}
-   }
-   if(bytes){
-    try{return unpack(await openBytes(key,bytes))}
-    catch{try{await cache.delete(url(entry.sha))}catch{}}
-   }
-   if(offline)throw Error("Some saved photos are unavailable. Reconnect to GitHub and retry.");
-   bytes=new Uint8Array(await (await timed(endpoint("/contents/"+entry.path,true),{headers:{Accept:"application/vnd.github.raw+json"}})).arrayBuffer());
-   const photo=unpack(await openBytes(key,bytes));
-   if(cache){try{await cache.put(url(entry.sha),new Response(bytes))}catch{}}
-   return photo;
+  async function openCache(){try{return typeof caches!=="undefined"?await caches.open(name):null}catch{return null}}
+  async function clear(){
+   try{sessionStorage.removeItem(indexKey())}catch{}
+   try{if(typeof caches!=="undefined")await caches.delete(name)}catch{}
   }
-  await Promise.all(Array.from({length:Math.min(4,entries.length)},async()=>{
-   while(!failure&&cursor<entries.length){
-    const entry=entries[cursor++];
-    try{
-     const p=await fetchPhoto(entry);photos.push({...p,path:entry.path,sha:entry.sha});done++;
-     if(progress)progress(done,entries.length);
-    }catch(err){failure=err}
+  const valid=x=>x&&x.type==="blob"&&/^vault-v1\/[a-f0-9-]+\.bin$/.test(x.path)&&typeof x.sha==="string"&&/^[a-f0-9]{40,64}$/.test(x.sha);
+  loadPhotos=async function(key,progress){
+   let entries,offline=false;
+   try{
+    const tree=await (await timed(endpoint("/git/trees/"+encodeURIComponent(state.config.branch)+"?recursive=1"))).json();
+    if(tree.truncated)throw Error("Repository listing is too large.");
+    entries=tree.tree.filter(valid);
+    try{sessionStorage.setItem(indexKey(),JSON.stringify(entries))}catch{}
+   }catch(err){
+    try{entries=JSON.parse(sessionStorage.getItem(indexKey())||"null")}catch{}
+    if(!Array.isArray(entries)||!entries.every(valid))throw err;
+    offline=true;
    }
-  }));
-  if(failure){photos.forEach(p=>URL.revokeObjectURL(p.url));throw failure}
-  photos.offline=offline;return photos;
- };
- window.frameVaultPhotoCache={timed,clear};
-})();
+   const cache=await openCache(),photos=[];
+   let cursor=0,done=0,failure=null;
+   async function fetchPhoto(entry){
+    let bytes=null;
+    if(cache){try{const hit=await cache.match(url(entry.sha));if(hit)bytes=new Uint8Array(await hit.arrayBuffer())}catch{}}
+    if(bytes){try{return unpack(await openBytes(key,bytes))}catch{try{await cache.delete(url(entry.sha))}catch{}}}
+    if(offline)throw Error("Some saved photos are unavailable. Reconnect to GitHub and retry.");
+    bytes=new Uint8Array(await (await timed(endpoint("/contents/"+entry.path,true),{headers:{Accept:"application/vnd.github.raw+json"}})).arrayBuffer());
+    const photo=unpack(await openBytes(key,bytes));
+    if(cache){try{await cache.put(url(entry.sha),new Response(bytes))}catch{}}
+    return photo;
+   }
+   await Promise.all(Array.from({length:Math.min(4,entries.length)},async()=>{
+    while(!failure&&cursor<entries.length){
+     const entry=entries[cursor++];
+     try{const p=await fetchPhoto(entry);photos.push({...p,path:entry.path,sha:entry.sha});done++;if(progress)progress(done,entries.length)}
+     catch(err){failure=err}
+    }
+   }));
+   if(failure){photos.forEach(p=>URL.revokeObjectURL(p.url));throw failure}
+   photos.offline=offline;return photos;
+  };
+  window.frameVaultPhotoCache={timed,clear};
+ })();
+ const storageKey="framevault.tab-session.v4",legacy=["framevault.tab-session.v2","framevault.tab-session.v1"];
+ const DAY=24*60*60*1000;
+ let restoring=false,cancelled=false,channel=null,syncing=false,syncFailed=false,syncEpoch=0;
+ let sessionExpiry=0,expiryTimer=0,dbPromise=null,ignoreLockSignal=false,generation=0;
  const fingerprint=()=>state.config?JSON.stringify([state.config.owner.toLowerCase(),state.config.repo.toLowerCase(),state.config.branch]):"";
  function read(){try{return JSON.parse(sessionStorage.getItem(storageKey)||"null")}catch{return null}}
  function historyData(){return history.state&&typeof history.state==="object"?{...history.state}:{}}
  function replaceHistory(data){history.replaceState(data,"",location.href)}
- function connectChannel(){
-  if(channel||typeof BroadcastChannel==="undefined")return;
-  try{
-   channel=new BroadcastChannel("framevault-tab-coordination");
-   channel.onmessage=e=>{
-    const m=e.data;
-    if(m&&m.type==="probe"&&activeId&&m.id===activeId)channel.postMessage({type:"active",nonce:m.nonce});
-   };
-  }catch{channel=null}
+ function database(){
+  if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
+   if(!window.indexedDB){reject(Error("Device storage unavailable."));return}
+   const req=indexedDB.open("framevault-trusted-session-v1",1);
+   req.onupgradeneeded=()=>req.result.createObjectStore("sessions",{keyPath:"config"});
+   req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();dbPromise=null};resolve(db)};
+   req.onerror=()=>reject(req.error);
+   req.onblocked=()=>reject(Error("Device storage is blocked."));
+  }).catch(err=>{dbPromise=null;throw err});
+  return dbPromise;
  }
- function duplicate(id){
-  connectChannel();if(!channel)return Promise.resolve(false);
-  return new Promise(resolve=>{
-   const nonce=crypto.randomUUID(),ch=channel;
-   const listener=e=>{if(e.data&&e.data.type==="active"&&e.data.nonce===nonce){ch.removeEventListener("message",listener);clearTimeout(timer);resolve(true)}};
-   ch.addEventListener("message",listener);
-   const timer=setTimeout(()=>{ch.removeEventListener("message",listener);resolve(false)},180);
-   ch.postMessage({type:"probe",id,nonce});
+ async function store(mode,operation){
+  const db=await database();
+  return new Promise((resolve,reject)=>{
+   const tx=db.transaction("sessions",mode),req=operation(tx.objectStore("sessions"));
+   tx.oncomplete=()=>resolve(req.result);
+   tx.onerror=()=>reject(tx.error||req.error);
+   tx.onabort=()=>reject(tx.error||Error("Storage operation cancelled."));
   });
  }
- function clear(){
-  activeId="";
+ const getRecord=config=>store("readonly",s=>s.get(config));
+ const putRecord=record=>store("readwrite",s=>s.put(record));
+ const deleteRecord=config=>store("readwrite",s=>s.delete(config));
+ function forgetTab(){
   try{sessionStorage.removeItem(storageKey);legacy.forEach(k=>sessionStorage.removeItem(k))}catch{}
   try{const h=historyData();delete h.frameVaultTab;delete h.frameVaultPhoto;replaceHistory(h)}catch{}
  }
- async function save(key,token,tabId){
-  try{
-   const raw=await crypto.subtle.exportKey("raw",key);
-   const id=tabId||crypto.randomUUID(),tokenBytes=token?b64(await seal(key,enc.encode(token))):"";
-   const proof=b64(await seal(key,enc.encode("FrameVault local session v3")));
-   const h=historyData();h.frameVaultTab=id;replaceHistory(h);
-   sessionStorage.setItem(storageKey,JSON.stringify({version:3,config:fingerprint(),tabId:id,key:b64(new Uint8Array(raw)),token:tokenBytes,proof}));
-   new Uint8Array(raw).fill(0);activeId=id;connectChannel();return true;
-  }catch{clear();return false}
+ function armExpiry(expires){
+  sessionExpiry=expires;clearTimeout(expiryTimer);
+  if(expires)expiryTimer=setTimeout(checkExpiry,Math.max(0,expires-Date.now()));
  }
- async function afterUnlock(key,token){return await save(key,token)}
- async function rekey(key,token){const r=read();if(r&&r.config===fingerprint())await save(key,token,r.tabId)}
+ function checkExpiry(){
+  if(!sessionExpiry||!state.key)return;
+  if(Date.now()>=sessionExpiry){
+   if(uploading){expiryTimer=setTimeout(checkExpiry,1000);return}
+   lockVault(false);toast("The 24-hour session expired. Unlock again to continue.");
+  }else armExpiry(sessionExpiry);
+ }
+ function connectChannel(){
+  if(channel||typeof BroadcastChannel==="undefined")return;
+  try{
+   channel=new BroadcastChannel("framevault-trusted-session");
+   channel.onmessage=e=>{if(e.data&&e.data.type==="lock")receiveLock(e.data.config)};
+  }catch{channel=null}
+ }
+ function receiveLock(config){
+  if(config!==fingerprint())return;
+  generation++;
+  if(state.key&&!uploading){ignoreLockSignal=true;try{lockVault(false)}finally{ignoreLockSignal=false}}
+  else if(state.key){setTimeout(()=>receiveLock(config),1000)}
+ }
+ function clear(){
+  const config=read()?.config||fingerprint();
+  generation++;armExpiry(0);forgetTab();
+  if(config){
+   deleteRecord(config).catch(()=>{});
+   if(!ignoreLockSignal){
+    connectChannel();try{channel?.postMessage({type:"lock",config})}catch{}
+    try{localStorage.setItem("framevault.lock-signal",JSON.stringify({config,nonce:crypto.randomUUID()}))}catch{}
+   }
+  }
+ }
+ function attachTab(config,expires,tabId){
+  const id=tabId||crypto.randomUUID(),h=historyData();h.frameVaultTab=id;replaceHistory(h);
+  sessionStorage.setItem(storageKey,JSON.stringify({version:4,config,expires,tabId:id}));
+  connectChannel();armExpiry(expires);return id;
+ }
+ async function save(key,token,expires,tabId){
+  const config=fingerprint(),epoch=generation;
+  try{
+   if(!config||expires<=Date.now())throw Error("Session expired.");
+   const raw=new Uint8Array(await crypto.subtle.exportKey("raw",key));
+   let payload;
+   try{payload=enc.encode(JSON.stringify({version:1,config,expires,key:b64(raw),token:token||""}))}
+   finally{raw.fill(0)}
+   const wrapKey=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+   let cipher;try{cipher=await seal(wrapKey,payload)}finally{payload.fill(0)}
+   if(epoch!==generation)throw Error("Session was locked.");
+   await putRecord({config,expires,wrapKey,cipher});
+   if(epoch!==generation){await deleteRecord(config);throw Error("Session was locked.")}
+   attachTab(config,expires,tabId);return true;
+  }catch{
+   forgetTab();armExpiry(expires);return false;
+  }
+ }
+ async function afterUnlock(key,token){return save(key,token,Date.now()+DAY)}
+ async function rekey(key,token){
+  const r=read();if(r&&r.config===fingerprint()&&r.expires>Date.now())return save(key,token,r.expires,r.tabId);
+  return false;
+ }
+ window.addEventListener("storage",e=>{
+  if(e.key==="framevault.lock-signal"&&e.newValue){try{receiveLock(JSON.parse(e.newValue).config)}catch{}}
+ });
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkExpiry()});
+ window.addEventListener("focus",checkExpiry);
  const previousLock=lockVault;
  lockVault=function(notify=true){
   if(uploading)return previousLock(notify);
@@ -1691,29 +1743,36 @@ render();
  }
  $("sync-retry").onclick=()=>{if(state.key)syncAfterRestore(state.key)};
  async function restore(){
-  try{legacy.forEach(k=>sessionStorage.removeItem(k))}catch{}
-  const r=read(),h=historyData();
-  if(!r)return;
-  if(![2,3].includes(r.version)||!state.config||r.config!==fingerprint()||!r.tabId||h.frameVaultTab!==r.tabId){clear();return}
+  const config=fingerprint();if(!config){forgetTab();return}
+  const epoch=generation;restoring=true;
   try{
-   if(await duplicate(r.tabId)){clear();return}
-   const key=await crypto.subtle.importKey("raw",un64(r.key),{name:"AES-GCM"},true,["encrypt","decrypt"]);
-   if(r.version===3&&dec.decode(await openBytes(key,un64(r.proof)))!=="FrameVault local session v3")throw Error("Invalid session.");
-   const token=r.token?dec.decode(await openBytes(key,un64(r.token))):"";
-   if(r.version===2)await save(key,token,r.tabId);
-   activeId=r.tabId;connectChannel();state.token=token;state.key=key;state.photos=[];
+   const record=await getRecord(config);
+   if(!record){forgetTab();return}
+   if(!Number.isFinite(record.expires)||record.expires<=Date.now()){
+    await deleteRecord(config);forgetTab();return;
+   }
+   const payload=JSON.parse(dec.decode(await openBytes(record.wrapKey,new Uint8Array(record.cipher))));
+   if(payload.version!==1||payload.config!==config||payload.expires!==record.expires||payload.expires<=Date.now())
+    throw Error("Invalid saved session.");
+   const raw=un64(payload.key);
+   let key;try{key=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},true,["encrypt","decrypt"])}
+   finally{raw.fill(0)}
+   if(epoch!==generation||state.key)return;
+   const tab=read(),h=historyData();
+   attachTab(config,payload.expires,tab&&tab.config===config&&h.frameVaultTab===tab.tabId?tab.tabId:null);
+   state.token=payload.token||"";state.key=key;state.photos=[];
    render();syncAfterRestore(key);
-  }catch{state.token="";clear();toast("Saved session was invalid. Unlock once to continue.")}
+  }catch{forgetTab()}
+  finally{restoring=false}
  }
  document.querySelector(".brand").addEventListener("click",e=>{
   e.preventDefault();state.section="all";$("search").value="";render();
  });
- window.addEventListener("pagehide",()=>{if(channel){channel.close();channel=null}activeId=""});
+ window.addEventListener("pagehide",()=>{if(channel){channel.close();channel=null}});
  window.addEventListener("pageshow",e=>{
-  if(!e.persisted||!state.key)return;
-  const r=read(),h=historyData();
-  if(!r||h.frameVaultTab!==r.tabId){lockVault(false);return}
-  activeId=r.tabId;connectChannel();
+  if(!e.persisted)return;
+  connectChannel();checkExpiry();
+  if(state.key&&!sessionExpiry)lockVault(false);
  });
  window.frameVaultTabSession={afterUnlock,rekey,clear,startSync:key=>syncAfterRestore(key,true)};
  restore();
