@@ -526,6 +526,46 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 @media(prefers-reduced-motion:reduce){#viewer #viewer-img{will-change:auto}}
 
 </style>
+<style id="fv-immersive-style">
+#viewer[open]{display:flex;flex-direction:column;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;background:#050b16}
+#viewer .viewer-image{position:absolute;inset:0;width:100%;height:100%;flex:none;z-index:0}
+#viewer .viewer-head{
+ position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;
+ justify-content:space-between;gap:8px;background:transparent!important;border:0!important;
+ box-shadow:none!important;pointer-events:none;
+ padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))
+}
+#viewer .fv-title{display:none!important}
+#viewer .fv-head-actions{pointer-events:auto;gap:7px}
+#viewer .viewer-tools{
+ position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ z-index:3;display:flex;align-items:center;gap:7px;padding:0!important;margin:0;
+ background:transparent!important;border:0!important;box-shadow:none!important
+}
+#viewer #zoom-level{display:none!important}
+#viewer button.fv-icon,#viewer .viewer-arrow{
+ background:rgba(10,18,32,.52)!important;color:#f2f6ff;
+ border:1px solid rgba(255,255,255,.13);box-shadow:0 2px 9px rgba(0,0,0,.22);
+ -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+ width:40px;height:40px;min-width:40px;border-radius:50%;pointer-events:auto
+}
+#viewer button.fv-icon:hover,#viewer .viewer-arrow:hover{background:rgba(24,40,62,.8)!important}
+#viewer .fv-favorited{color:#ff8eaa!important}
+#viewer .viewer-head,#viewer .viewer-tools,#viewer .viewer-arrow{transition:opacity .22s ease}
+#viewer.fv-ui-hidden .viewer-head,#viewer.fv-ui-hidden .viewer-tools,#viewer.fv-ui-hidden .viewer-arrow{
+ opacity:0;pointer-events:none
+}
+#viewer.fv-ui-hidden .viewer-head *,#viewer.fv-ui-hidden .viewer-tools *{pointer-events:none!important}
+#viewer .fv-options,#viewer .fv-details{z-index:5;top:max(62px,calc(env(safe-area-inset-top) + 52px))}
+@media(max-width:540px){
+ #viewer .viewer-head{padding-inline:8px}
+ #viewer .fv-head-actions{gap:5px}
+ #viewer button.fv-icon,#viewer .viewer-arrow{width:38px;height:38px;min-width:38px}
+}
+@media(prefers-reduced-motion:reduce){
+ #viewer .viewer-head,#viewer .viewer-tools,#viewer .viewer-arrow{transition:none}
+}
+</style>
 </head>
 <body>
 <aside class="sidebar">
@@ -1810,6 +1850,53 @@ render();
  }
  const mutations=new MutationObserver(()=>{if(!queued){queued=true;Promise.resolve().then(scan)}});
  mutations.observe(gallery,{childList:true,subtree:true});scan();
+})();
+</script>
+<script id="fv-immersive-controls">
+(function(){
+ const viewer=document.getElementById("viewer");
+ if(!viewer)return;
+ const stage=viewer.querySelector(".viewer-image"),options=document.getElementById("fv-options"),details=document.getElementById("fv-details");
+ let timer=0,tapTimer=0,lastShown=0;
+ const touches=new Map();let multi=false;
+ const panelOpen=()=>!options.hidden||!details.hidden;
+ function hide(){
+  if(!viewer.open||panelOpen()||viewer.querySelector(":focus-visible"))return;
+  viewer.classList.add("fv-ui-hidden");
+ }
+ function show(){
+  if(!viewer.open)return;
+  viewer.classList.remove("fv-ui-hidden");lastShown=Date.now();
+  clearTimeout(timer);if(!panelOpen())timer=setTimeout(hide,3000);
+ }
+ new MutationObserver(()=>{
+  if(viewer.open)show();
+  else{clearTimeout(timer);clearTimeout(tapTimer);viewer.classList.remove("fv-ui-hidden");touches.clear();multi=false}
+ }).observe(viewer,{attributes:true,attributeFilter:["open"]});
+ const panels=new MutationObserver(show);
+ panels.observe(options,{attributes:true,attributeFilter:["hidden"]});
+ panels.observe(details,{attributes:true,attributeFilter:["hidden"]});
+ viewer.addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&Date.now()-lastShown>150)show()});
+ viewer.addEventListener("pointerdown",e=>{if(e.target.closest("button"))show()});
+ viewer.addEventListener("keydown",show);
+ viewer.addEventListener("focusin",show);
+ stage.addEventListener("pointerdown",e=>{
+  if(e.pointerType!=="touch"||e.target.closest("button"))return;
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touches.size>1)multi=true;
+ },true);
+ stage.addEventListener("pointerup",e=>{
+  const p=touches.get(e.pointerId);if(!p)return;
+  const tap=!multi&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<12;
+  touches.delete(e.pointerId);if(!touches.size)multi=false;
+  if(tap){clearTimeout(tapTimer);tapTimer=setTimeout(()=>{
+   if(viewer.classList.contains("fv-ui-hidden"))show();
+   else if(!panelOpen()){clearTimeout(timer);hide()}
+  },270)}
+ },true);
+ stage.addEventListener("pointercancel",e=>{touches.delete(e.pointerId);if(!touches.size)multi=false},true);
+ stage.addEventListener("dblclick",()=>{clearTimeout(tapTimer);show()},true);
+ if(viewer.open)show();
 })();
 </script>
 </body></html>
