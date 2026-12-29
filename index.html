@@ -582,17 +582,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 #viewer .fv-file-preview video{max-width:100%;max-height:100%;width:auto}
 #viewer .fv-file-preview audio{max-width:90%;width:420px}
 </style>
-<style id="fv-gallery-fixes">
-.fv-select-check{position:absolute;top:8px;left:8px;z-index:4;width:30px;height:30px;border:2px solid #fff;border-radius:50%;background:#10203999;color:white;font-weight:800;opacity:0;display:grid;place-items:center}
-.photo-card:hover .fv-select-check,.fv-select-check:focus-visible,.fv-selecting .fv-select-check,.photo-selected .fv-select-check{opacity:1}
-.fv-selecting .photo-more,.fv-selecting .fav-button{visibility:hidden}
-.photo-selected .fv-select-check{background:#3779e7;border-color:#c5e0ff}
-.photo-selected:after{display:none}
-#select-mode{white-space:nowrap;padding:8px 12px}
-#selection-bar button:disabled{opacity:.45;cursor:default}
-#viewer .viewer-head,#viewer .viewer-tools,#viewer .viewer-arrow{opacity:1!important;pointer-events:auto}
-@media(hover:none){.fv-select-check{opacity:.8}}
-</style>
 </head>
 <body>
 <aside class="sidebar">
@@ -625,13 +614,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
     </section>
     <section class="library">
       <div class="library-header"><div><div class="eyebrow">COLLECTION</div><h2 id="library-title">File library</h2></div>
-        <div class="view-controls"><button type="button" id="select-mode" class="secondary" hidden>Select</button><label class="search"><span data-icon="search"></span><input id="search" placeholder="Search photos" aria-label="Search photos"></label>
+        <div class="view-controls"><label class="search"><span data-icon="search"></span><input id="search" placeholder="Search photos" aria-label="Search photos"></label>
         <div class="view-switch"><button id="grid-view" class="selected" aria-label="Grid view" title="Grid view"><span data-icon="grid"></span></button><button id="list-view" aria-label="List view" title="List view"><span data-icon="list"></span></button></div></div>
       </div>
       <button class="album-back" id="album-back" hidden>‹ All albums</button>
       <div class="selection-bar" id="selection-bar" hidden>
  <strong id="selection-count">0 selected</strong>
- <button id="selection-all" type="button">Select all</button><button id="selection-download">Download</button><button id="selection-share">Share</button><button id="selection-delete">Delete</button><button id="selection-clear">Cancel</button>
+ <button id="selection-download">Download</button><button id="selection-share">Share</button><button id="selection-delete">Delete</button><button id="selection-clear">Cancel</button>
 </div>
       <div class="sync-banner" id="sync-banner" role="status" hidden><span id="sync-message"></span><button class="secondary" id="sync-retry" hidden>Retry sync</button></div>
       <div class="gallery" id="gallery"></div>
@@ -914,7 +903,7 @@ $("unlock-form").addEventListener("submit",async e=>{
 // File type handling. Preview only with passive media elements.
 function fvKind(p){
  const type=(p.type||"").toLowerCase(),ext=(p.name||"").split(".").pop().toLowerCase();
- if(type.startsWith("image/")||
+ if(["image/jpeg","image/png","image/webp","image/gif","image/avif","image/bmp","image/svg+xml","image/x-icon","image/vnd.microsoft.icon"].includes(type)||
     (!type||type==="application/octet-stream")&&["jpg","jpeg","png","webp","gif","avif","bmp","svg","ico"].includes(ext))return "image";
  if(type.startsWith("video/")||((!type||type==="application/octet-stream")&&["mp4","webm","mov","m4v","ogv"].includes(ext)))return "video";
  if(type.startsWith("audio/")||((!type||type==="application/octet-stream")&&["mp3","wav","ogg","m4a","flac","aac","opus"].includes(ext)))return "audio";
@@ -1495,44 +1484,27 @@ render();
 </script>
 <script>
 (function(){
- let menuPath=null,selected=new Set(),selecting=false,selectionSection="",press=null,suppressUntil=0,pendingDelete=[],deleting=false;
+ let menuPath=null,selected=new Set(),press=null,suppressUntil=0,pendingDelete=[],deleting=false;
  const byPath=path=>state.photos.find(p=>p.path===path);
  const cardOf=target=>target instanceof Element?target.closest(".photo-card[data-path]"):null;
  const safeName=name=>(name||"photo").replace(/[\\/:"*?<>|\x00-\x1f]/g,"_");
  const previousRender=render;
  render=function(){
   previousRender();
-  if(!state.key||selectionSection!==state.section){
-   selected.clear();selecting=false;selectionSection=state.section;
-  }
+  if(!state.key)selected.clear();
   const gallery=$("gallery");
-  $("select-mode").hidden=!state.key||state.section==="albums";
-  $("select-mode").textContent=selecting?"Done":"Select";
-  gallery.classList.toggle("fv-selecting",selecting);
-  $("selection-all").textContent=visible().length&&visible().every(p=>selected.has(p.path))?"Deselect all":"Select all";
   gallery.querySelectorAll(".photo-card[data-path]").forEach(card=>{
    const path=card.dataset.path;
    card.classList.toggle("photo-selected",selected.has(path));
    const more=document.createElement("button");more.type="button";more.className="photo-more";
    more.textContent="•••";more.title="Photo actions";more.setAttribute("aria-label","Photo actions");
    more.onclick=e=>{e.stopPropagation();openMenu(path)};card.append(more);
-   const check=document.createElement("button");check.type="button";check.className="fv-select-check";
-   check.textContent=selected.has(path)?String.fromCharCode(10003):"";check.setAttribute("aria-label","Select "+byPath(path).name);
-   check.setAttribute("aria-pressed",String(selected.has(path)));
-   check.onclick=e=>{e.stopPropagation();toggle(path)};card.append(check);
   });
-  $("selection-bar").hidden=!selecting&&!selected.size;
-  for(const id of ["selection-download","selection-share","selection-delete"])$(id).disabled=!selected.size;
+  $("selection-bar").hidden=!selected.size;
   $("selection-count").textContent=selected.size+" selected";
  };
- function toggle(path){if(!byPath(path))return;selecting=true;if(selected.has(path))selected.delete(path);else selected.add(path);render()}
- function clearSelection(){selected.clear();selecting=false;render()}
- $("select-mode").onclick=()=>{if(selecting||selected.size)clearSelection();else{selecting=true;render()}};
- $("selection-all").onclick=()=>{
-  const paths=visible().map(p=>p.path),all=paths.length&&paths.every(p=>selected.has(p));
-  for(const path of paths){if(all)selected.delete(path);else selected.add(path)}
-  selecting=true;render();
- };
+ function toggle(path){if(!byPath(path))return;if(selected.has(path))selected.delete(path);else selected.add(path);render()}
+ function clearSelection(){selected.clear();render()}
  function openMenu(path){
   if(!byPath(path)||!state.key)return;
   menuPath=path;$("photo-menu-title").textContent=byPath(path).name;
@@ -1597,7 +1569,7 @@ render();
     pendingDelete=pendingDelete.filter(x=>x!==path);count++;
    }
    localStorage.setItem(favoriteKey(),JSON.stringify([...state.favorites]));
-   $("photo-delete-dialog").close();if(!selected.size)selecting=false;render();toast(count+" photo"+(count===1?"":"s")+" deleted from the current branch.");
+   $("photo-delete-dialog").close();render();toast(count+" photo"+(count===1?"":"s")+" deleted from the current branch.");
   }catch(err){
    localStorage.setItem(favoriteKey(),JSON.stringify([...state.favorites]));render();
    $("photo-delete-error").textContent=count+" deleted. "+err.message;
@@ -1618,19 +1590,19 @@ render();
  $("viewer-share").onclick=()=>{if(state.selected)share([state.selected])};
  function cancelPress(){if(press){clearTimeout(press.timer);press=null}}
  document.addEventListener("pointerdown",e=>{
-  if(e.button!==0||e.target.closest("button.photo-more,button.fav-button,button.fv-select-check"))return;
+  if(e.button!==0||e.target.closest("button.photo-more,button.fav-button"))return;
   const card=cardOf(e.target);if(!card)return;
   cancelPress();const path=card.dataset.path;
-  press={id:e.pointerId,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{suppressUntil=Date.now()+1200;toggle(path);press=null},550)};
+  press={id:e.pointerId,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{suppressUntil=Date.now()+1200;openMenu(path);press=null},550)};
  },true);
  document.addEventListener("pointermove",e=>{if(press&&press.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>12)cancelPress()},true);
  document.addEventListener("pointerup",cancelPress,true);document.addEventListener("pointercancel",cancelPress,true);
- document.addEventListener("contextmenu",e=>{const card=cardOf(e.target);if(!card)return;e.preventDefault();cancelPress();if(Date.now()<suppressUntil)return;suppressUntil=Date.now()+1000;toggle(card.dataset.path)},true);
+ document.addEventListener("contextmenu",e=>{const card=cardOf(e.target);if(!card)return;e.preventDefault();cancelPress();suppressUntil=Date.now()+1000;openMenu(card.dataset.path)},true);
  document.addEventListener("click",e=>{
   const card=cardOf(e.target);if(!card)return;
-  if(e.target.closest(".photo-more,.fv-select-check"))return;
+  if(e.target.closest(".photo-more"))return;
   if(Date.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();return}
-  if(selecting||selected.size){e.preventDefault();e.stopImmediatePropagation();toggle(card.dataset.path)}
+  if(selected.size){e.preventDefault();e.stopImmediatePropagation();toggle(card.dataset.path)}
  },true);
  render();
 })();
@@ -1654,7 +1626,7 @@ render();
    try{if(typeof caches!=="undefined")await caches.delete(name)}catch{}
   }
   const valid=x=>x&&x.type==="blob"&&/^vault-v1\/[a-f0-9-]+\.bin$/.test(x.path)&&typeof x.sha==="string"&&/^[a-f0-9]{40,64}$/.test(x.sha);
-  loadPhotos=async function(key,progress,onPhoto){
+  loadPhotos=async function(key,progress){
    let entries,offline=false;
    try{
     const tree=await (await timed(endpoint("/git/trees/"+encodeURIComponent(state.config.branch)+"?recursive=1"))).json();
@@ -1667,7 +1639,7 @@ render();
     offline=true;
    }
    const cache=await openCache(),photos=[];
-   let cursor=0,done=0;const failures=[];
+   let cursor=0,done=0,failure=null;
    async function fetchPhoto(entry){
     let bytes=null;
     if(cache){try{const hit=await cache.match(url(entry.sha));if(hit)bytes=new Uint8Array(await hit.arrayBuffer())}catch{}}
@@ -1679,16 +1651,14 @@ render();
     return photo;
    }
    await Promise.all(Array.from({length:Math.min(4,entries.length)},async()=>{
-    while(cursor<entries.length){
+    while(!failure&&cursor<entries.length){
      const entry=entries[cursor++];
-     try{
-      const p=await fetchPhoto(entry),item={...p,path:entry.path,sha:entry.sha};
-      photos.push(item);if(onPhoto)await onPhoto(item);
-     }catch(err){failures.push({path:entry.path,message:err.message||"Could not load file"})}
-     finally{done++;if(progress)progress(done,entries.length)}
+     try{const p=await fetchPhoto(entry);photos.push({...p,path:entry.path,sha:entry.sha});done++;if(progress)progress(done,entries.length)}
+     catch(err){failure=err}
     }
    }));
-   photos.offline=offline;photos.failures=failures;return photos;
+   if(failure){photos.forEach(p=>URL.revokeObjectURL(p.url));throw failure}
+   photos.offline=offline;return photos;
   };
   window.frameVaultPhotoCache={timed,clear};
  })();
@@ -1868,21 +1838,10 @@ render();
  async function syncAfterRestore(key,alreadyVerified=false){
   if(syncing||state.key!==key)return;
   const epoch=++syncEpoch;syncing=true;syncFailed=false;render();showSync("Vault unlocked. Loading photos…");
-  const verification=alreadyVerified?Promise.resolve(true):verifyRemote(key);
-  let renderTimer=0;
-  function queueRender(){
-   if(!renderTimer)renderTimer=setTimeout(()=>{renderTimer=0;if(epoch===syncEpoch&&state.key===key)render()},100);
-  }
   const results=await Promise.allSettled([
-   loadPhotos(key,(done,total)=>{if(epoch===syncEpoch)showSync("Loading files "+done+" / "+total+"...")},
-    async item=>{
-     const verified=await verification;
-     if(epoch!==syncEpoch||state.key!==key||verified==="changed"){URL.revokeObjectURL(item.url);return}
-     if(!state.photos.some(p=>p.path===item.path)){state.photos.push(item);queueRender()}
-    }),
-   verification
+   loadPhotos(key,(done,total)=>{if(epoch===syncEpoch)showSync("Loading photos "+done+" / "+total+"…")}),
+   alreadyVerified?Promise.resolve(true):verifyRemote(key)
   ]);
-  clearTimeout(renderTimer);
   const loaded=results[0],verified=results[1];
   if(epoch!==syncEpoch||state.key!==key){
    if(loaded.status==="fulfilled")loaded.value.forEach(p=>URL.revokeObjectURL(p.url));return;
@@ -1893,20 +1852,17 @@ render();
    lockVault(false);toast("The vault password changed. Unlock with the current password.");return;
   }
   if(loaded.status==="fulfilled"){
-   state.photos.forEach(p=>{if(!loaded.value.includes(p))URL.revokeObjectURL(p.url)});state.photos=loaded.value;
-   syncFailed=!!loaded.value.offline||!!loaded.value.failures.length||verified.status!=="fulfilled"||verified.value!==true;
+   state.photos.forEach(p=>URL.revokeObjectURL(p.url));state.photos=loaded.value;
+   syncFailed=!!loaded.value.offline||verified.status!=="fulfilled"||verified.value!==true;
    render();
    if($("viewer").open){
     if(state.photos.some(p=>p.path===state.selected))updateViewer();else $("viewer").close();
    }else restoreViewer();
-   if(syncFailed){
-    const failed=loaded.value.failures.length;
-    showSync(failed?("Showing available files. "+failed+" could not be loaded. Retry sync."): "Showing saved files. GitHub could not be verified. Retry sync.",true);
-   }
+   if(syncFailed)showSync("Showing saved photos. GitHub could not be verified. Retry sync.",true);
    else hideSync();
   }else{
    syncFailed=true;render();
-   showSync("Files could not be synced. Check the repository connection and retry.",true);
+   showSync("Vault is unlocked, but photos could not be synced. Check GitHub access and retry.",true);
   }
  }
  $("sync-retry").onclick=()=>{if(state.key)syncAfterRestore(state.key)};
@@ -1980,6 +1936,52 @@ render();
  mutations.observe(gallery,{childList:true,subtree:true});scan();
 })();
 </script>
-
+<script id="fv-immersive-controls">
+(function(){
+ const viewer=document.getElementById("viewer");
+ if(!viewer)return;
+ const stage=viewer.querySelector(".viewer-image"),options=document.getElementById("fv-options"),details=document.getElementById("fv-details");
+ let timer=0,tapTimer=0,lastShown=0;
+ const touches=new Map();let multi=false;
+ const panelOpen=()=>!options.hidden||!details.hidden;
+ function hide(){
+  if(!viewer.open||panelOpen()||viewer.querySelector(":focus-visible"))return;
+  viewer.classList.add("fv-ui-hidden");
+ }
+ function show(){
+  if(!viewer.open)return;
+  viewer.classList.remove("fv-ui-hidden");lastShown=Date.now();
+  clearTimeout(timer);if(!panelOpen())timer=setTimeout(hide,3000);
+ }
+ new MutationObserver(()=>{
+  if(viewer.open)show();
+  else{clearTimeout(timer);clearTimeout(tapTimer);viewer.classList.remove("fv-ui-hidden");touches.clear();multi=false}
+ }).observe(viewer,{attributes:true,attributeFilter:["open"]});
+ const panels=new MutationObserver(show);
+ panels.observe(options,{attributes:true,attributeFilter:["hidden"]});
+ panels.observe(details,{attributes:true,attributeFilter:["hidden"]});
+ viewer.addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&Date.now()-lastShown>150)show()});
+ viewer.addEventListener("pointerdown",e=>{if(e.target.closest("button")||viewer.classList.contains("fv-other"))show()});
+ viewer.addEventListener("keydown",show);
+ viewer.addEventListener("focusin",show);
+ stage.addEventListener("pointerdown",e=>{
+  if(e.pointerType!=="touch"||e.target.closest("button,video,audio,.fv-file-preview"))return;
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touches.size>1)multi=true;
+ },true);
+ stage.addEventListener("pointerup",e=>{
+  const p=touches.get(e.pointerId);if(!p)return;
+  const tap=!multi&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<12;
+  touches.delete(e.pointerId);if(!touches.size)multi=false;
+  if(tap){clearTimeout(tapTimer);tapTimer=setTimeout(()=>{
+   if(viewer.classList.contains("fv-ui-hidden"))show();
+   else if(!panelOpen()){clearTimeout(timer);hide()}
+  },270)}
+ },true);
+ stage.addEventListener("pointercancel",e=>{touches.delete(e.pointerId);if(!touches.size)multi=false},true);
+ stage.addEventListener("dblclick",()=>{clearTimeout(tapTimer);show()},true);
+ if(viewer.open)show();
+})();
+</script>
 </body></html>
 
