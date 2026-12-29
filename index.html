@@ -2034,52 +2034,68 @@ render();
 })();
 </script>
 
- <script>
+<script>
 (function(){
-  const converting = new WeakSet();
-
-  function isHeicPhoto(p){
-    const type = (p.type || p.blob?.type || "").toLowerCase();
-    const name = (p.name || "").toLowerCase();
-    return type === "image/heic" || type === "image/heif" ||
-           name.endsWith(".heic") || name.endsWith(".heif");
+  if(typeof uploadFiles!=="function")return;
+  const prevUpload=uploadFiles;
+  function isHeicFile(file){
+    const type=(file.type||"").toLowerCase(),name=(file.name||"").toLowerCase();
+    return type==="image/heic"||type==="image/heif"||name.endsWith(".heic")||name.endsWith(".heif");
   }
-
+  async function convertHeicList(files){
+    const out=[];let converted=0,failed=0;
+    for(const file of files){
+      if(!isHeicFile(file)){out.push(file);continue}
+      if(typeof heic2any!=="function"){failed++;continue}
+      try{
+        toast("Converting "+file.name+" to JPG…");
+        const result=await heic2any({blob:file,toType:"image/jpeg",quality:0.88});
+        const jpgBlob=Array.isArray(result)?result[0]:result;
+        const jpgName=file.name.replace(/\.(heic|heif)$/i,".jpg");
+        out.push(new File([jpgBlob],jpgName,{type:"image/jpeg",lastModified:file.lastModified||Date.now()}));
+        converted++;
+      }catch{failed++}
+    }
+    if(failed)toast(failed+" HEIC file(s) could not be converted.");
+    else if(converted)toast(converted+" HEIC file(s) converted to JPG.");
+    return out;
+  }
+  uploadFiles=async function(files){
+    const list=[...files];
+    if(!state.key||!list.some(isHeicFile))return prevUpload(list);
+    const prepared=await convertHeicList(list);
+    if(!prepared.length)return;
+    return prevUpload(prepared);
+  };
+})();
+(function(){
+  if(typeof render!=="function")return;
+  const converting=new WeakSet();
+  function isHeicPhoto(p){
+    const type=(p.type||p.blob?.type||"").toLowerCase(),name=(p.name||"").toLowerCase();
+    return type==="image/heic"||type==="image/heif"||name.endsWith(".heic")||name.endsWith(".heif");
+  }
   async function upgradeExistingHeic(){
-    if(!state.key || typeof heic2any !== "function" || !Array.isArray(state.photos)) return;
-    let changed = false;
-
+    if(!state.key||typeof heic2any!=="function"||!Array.isArray(state.photos))return;
+    let changed=false;
     for(const p of state.photos){
-      if(!p || !p.blob || !isHeicPhoto(p) || converting.has(p)) continue;
+      if(!p||!p.blob||!isHeicPhoto(p)||converting.has(p))continue;
       converting.add(p);
       try{
-        const res = await heic2any({ blob: p.blob, toType: "image/jpeg", quality: 0.88 });
-        const jpgBlob = Array.isArray(res) ? res[0] : res;
-        const oldUrl = p.url;
-        p.blob = jpgBlob;
-        p.type = "image/jpeg";
-        p.name = (p.name || "photo.heic").replace(/\.(heic|heif)$/i, ".jpg");
-        p.url = URL.createObjectURL(jpgBlob);
-        if(oldUrl) setTimeout(() => URL.revokeObjectURL(oldUrl), 2000);
-        changed = true;
-      }catch{
-        // কনভার্ট না হলে আগের মতোই HEIC badge দেখাবে
-      }
+        const res=await heic2any({blob:p.blob,toType:"image/jpeg",quality:0.88});
+        const jpgBlob=Array.isArray(res)?res[0]:res;
+        const oldUrl=p.url;
+        p.blob=jpgBlob;p.type="image/jpeg";
+        p.name=(p.name||"photo.heic").replace(/\.(heic|heif)$/i,".jpg");
+        p.url=URL.createObjectURL(jpgBlob);
+        if(oldUrl)setTimeout(()=>URL.revokeObjectURL(oldUrl),2000);
+        changed=true;
+      }catch{}
     }
-
-    if(changed){
-      render();
-      if(state.selected && $("viewer")?.open) updateViewer();
-    }
+    if(changed){render();if(state.selected&&$("viewer")?.open)updateViewer()}
   }
-
-  const prevRender = render;
-  render = function(){
-    prevRender();
-    if(state.key && state.photos.some(isHeicPhoto)){
-      queueMicrotask(upgradeExistingHeic);
-    }
-  };
+  const prevRender=render;
+  render=function(){prevRender();if(state.key&&state.photos.some(isHeicPhoto))queueMicrotask(upgradeExistingHeic)};
 })();
 </script>
 </body></html>
