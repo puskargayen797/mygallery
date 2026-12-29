@@ -646,7 +646,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
     <footer><span>FrameVault</span><span>•</span><span>Private photo workspace</span></footer>
   </div>
 </main>
-
+<input type="file" id="files" multiple hidden>
 <dialog id="connect-dialog"><form id="connect-form">
   <div class="dialog-head"><div class="dialog-icon"><span data-icon="folder"></span></div><button type="button" class="close" data-close="connect-dialog" aria-label="Close">×</button></div>
   <h2>Connect a repository</h2><p>Choose the GitHub repository that will hold your encrypted photos.</p>
@@ -1036,7 +1036,6 @@ function render(){
  $("library-title").textContent=fav?"Favorite photos":"File library";
  $("hero-title").textContent=open?"Your vault is open.":"A home for your memories.";
  $("hero-text").textContent=open?"Add files to your encrypted collection. Your files are saved to your connected GitHub repository.":"Unlock your vault to view and add photos, securely stored in your GitHub repository.";
- $("hero-action").dataset.action=open?"upload":"unlock";
  $("hero-action").innerHTML=icon(open?"upload":"unlock")+(open?"Add files":"Unlock vault");
  const list=visible(),gallery=$("gallery");gallery.replaceChildren();gallery.classList.toggle("list",state.view==="list");
  $("grid-view").classList.toggle("selected",state.view==="grid");$("list-view").classList.toggle("selected",state.view==="list");
@@ -1054,24 +1053,10 @@ function render(){
  $("empty-title").textContent=!open?"Your library is locked":$("search").value?"No matching photos":fav?"No favorites yet":"Your library is ready";
  $("empty-text").textContent=!open?"Unlock your vault to see your saved photos here.":$("search").value?"Try a different search.":fav?"Mark a photo with the heart to see it here.":"Upload your first photos, or drag and drop them anywhere.";
  $("empty-action").hidden=open&&(fav||!!$("search").value);
- $("empty-action").dataset.action=open?"upload":"unlock";
  $("empty-action").innerHTML=(open?"Upload files":"Unlock vault")+icon("arrow");
 }
-function uploadPrompt(){
- if(!state.key){unlockPrompt();return}
- const picker=document.createElement("input");
- picker.type="file";picker.multiple=true;picker.hidden=true;
- picker.addEventListener("change",()=>{const files=Array.from(picker.files||[]);picker.remove();if(files.length)uploadFiles(files)},{once:true});
- picker.addEventListener("cancel",()=>picker.remove(),{once:true});
- document.body.append(picker);picker.click();
-}
-function unlockAction(){
- if(state.key){render();toast("Vault is already unlocked.");return}
- unlockPrompt();
-}
-$("hero-action").onclick=()=>$("hero-action").dataset.action==="upload"?uploadPrompt():unlockAction();
-$("empty-action").onclick=()=>$("empty-action").dataset.action==="upload"?uploadPrompt():unlockAction();
-$("upload-top").onclick=uploadPrompt;
+function uploadPrompt(){if(!state.key){unlockPrompt();return}$("files").click()}
+$("hero-action").onclick=uploadPrompt;$("upload-top").onclick=uploadPrompt;$("empty-action").onclick=uploadPrompt;
 $("top-lock").onclick=()=>state.key?lockVault():unlockPrompt();
 $("settings").onclick=()=>openSettings(false);
 $("nav-all").onclick=()=>{state.section="all";$("search").value="";render()};
@@ -1118,9 +1103,9 @@ async function uploadFiles(files){
   }
   toast(count+" file"+(count===1?"":"s")+" saved to GitHub."+(skipped?" "+skipped+" skipped (over 95 MiB).":""));
  }catch(err){toast(count+" saved. "+err.message)}
- finally{uploading=false;$("upload-top").disabled=false;}
+ finally{uploading=false;$("upload-top").disabled=false;$("files").value=""}
 }
-
+$("files").onchange=e=>uploadFiles(e.target.files);
 let dragDepth=0;
 document.addEventListener("dragenter",e=>{if(e.dataTransfer.types.includes("Files")){e.preventDefault();dragDepth++;document.body.classList.add("dragging")}});
 document.addEventListener("dragover",e=>{if(e.dataTransfer.types.includes("Files"))e.preventDefault()});
