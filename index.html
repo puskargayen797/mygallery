@@ -2033,5 +2033,54 @@ render();
   };
 })();
 </script>
+
+ <script>
+(function(){
+  const converting = new WeakSet();
+
+  function isHeicPhoto(p){
+    const type = (p.type || p.blob?.type || "").toLowerCase();
+    const name = (p.name || "").toLowerCase();
+    return type === "image/heic" || type === "image/heif" ||
+           name.endsWith(".heic") || name.endsWith(".heif");
+  }
+
+  async function upgradeExistingHeic(){
+    if(!state.key || typeof heic2any !== "function" || !Array.isArray(state.photos)) return;
+    let changed = false;
+
+    for(const p of state.photos){
+      if(!p || !p.blob || !isHeicPhoto(p) || converting.has(p)) continue;
+      converting.add(p);
+      try{
+        const res = await heic2any({ blob: p.blob, toType: "image/jpeg", quality: 0.88 });
+        const jpgBlob = Array.isArray(res) ? res[0] : res;
+        const oldUrl = p.url;
+        p.blob = jpgBlob;
+        p.type = "image/jpeg";
+        p.name = (p.name || "photo.heic").replace(/\.(heic|heif)$/i, ".jpg");
+        p.url = URL.createObjectURL(jpgBlob);
+        if(oldUrl) setTimeout(() => URL.revokeObjectURL(oldUrl), 2000);
+        changed = true;
+      }catch{
+        // কনভার্ট না হলে আগের মতোই HEIC badge দেখাবে
+      }
+    }
+
+    if(changed){
+      render();
+      if(state.selected && $("viewer")?.open) updateViewer();
+    }
+  }
+
+  const prevRender = render;
+  render = function(){
+    prevRender();
+    if(state.key && state.photos.some(isHeicPhoto)){
+      queueMicrotask(upgradeExistingHeic);
+    }
+  };
+})();
+</script>
 </body></html>
 
